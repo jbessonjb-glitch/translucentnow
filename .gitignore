@@ -1,0 +1,16 @@
+
+
+# Ollama Local Model Weights
+blobs/
+manifests/
+manifests-v2/
+metadata/
+*.gguf
+*.bin
+*.safetensors
+**/.env
+**/.env.*
+!**/.env.example
+**/*.db
+**/*.sqlite*
+**/cache/

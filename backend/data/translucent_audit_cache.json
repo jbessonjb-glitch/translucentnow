@@ -1,0 +1,28 @@
+[
+  {
+    "headline": "Do you need a back-up bank account? Why millions of people already have one",
+    "url": "https://www.bbc.co.uk/news/articles/c6174zezjlvzo?at_medium=RSS&at_campaign=rss",
+    "is_macro_claim": true,
+    "fallacy": "Debt-Funded Consumption",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.48 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "The article likely implies that millions of people have a back-up bank account, but the data doesn't support this claim. According to the snapshot, the total outstanding mortgage debt (MORTGAGE30US) is 7.21%, which is relatively low, and the personal savings rate (PSAVERT) is 4.1%, indicating that people are not over-leveraging themselves to fund consumption.",
+    "audited_at": "2026-12-06T07:36:21.539528",
+    "source": "BBC Business"
+  },
+  {
+    "headline": "Warren Buffett made billions - here's what you can learn from his approach to money",
+    "url": "https://www.bbc.co.uk/news/articles/ck879lwz3xl9o?at_medium=RSS&at_campaign=rss",
+    "is_macro_claim": true,
+    "fallacy": "Nominal vs. Real Illusion",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.48 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "Warren Buffett's net worth is not directly comparable to the nominal value of $393,300.0 in the MSPUS dataset, as Buffett's wealth is in real terms, not adjusted for inflation. The nominal value of $393,300.0 in the MSPUS dataset is equivalent to approximately $2.3 million in today's dollars, adjusted for inflation, which is a more accurate representation of Buffett's wealth.",
+    "audited_at": "2026-12-06T07:36:26.019540",
+    "source": "BBC Business"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "headline": "Housing Crash Could Trigger Banking Crisis Worse Than 2008: Prices Will Fall Through the Floor",
+    "url": "https://yahoo.com",
+    "is_macro_claim": true,
+    "fallacy": "Nominal vs. Real Illusion",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.48 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "The nominal housing price index (MSPUS) is 393300.0, but the real housing price index (PCEC96) is 17003.0, indicating a significant difference between nominal and real values. This discrepancy suggests that the headline's claim of housing prices falling through the floor may be exaggerated, as the real value of housing prices has already decreased by a factor of 20.",
+    "audited_at": "2026-12-07T04:39:33.483770"
+  },
+  {
+    "headline": "Home Prices Hit Record Highs Despite 6.5% Mortgage Rates as Buyers Return",
+    "url": "https://freddiemac.com",
+    "is_macro_claim": true,
+    "fallacy": "Nominal vs. Real Illusion",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.48 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "Home prices have indeed reached a record high, with a nominal value of $393,300 (MSPUS), but when adjusted for inflation, the real value is lower. This nominal illusion is further exacerbated by the fact that mortgage rates are still relatively low at 7.21% (MORTGAGE30US), making it easier for buyers to afford homes, despite the nominal price increase.",
+    "audited_at": "2026-12-07T04:39:43.317788"
+  },
+  {
+    "headline": "2008 Archive: Subprime Mortgage Losses Will Remain Contained to Housing Sector",
+    "url": "https://federalreserve.gov",
+    "is_macro_claim": true,
+    "fallacy": "Debt-Funded Consumption",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.48 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "The claim that subprime mortgage losses will remain contained to the housing sector is misleading, as the data shows that the total outstanding mortgage debt (MORTGAGE30US) is 7.21%, which is a relatively low interest rate, but the total outstanding mortgage debt (MORTGAGE30US) is $393,300.0, indicating a significant amount of debt that could potentially lead to broader economic consequences if not managed properly.",
+    "audited_at": "2026-12-07T04:39:52.619140"
+  }
+]

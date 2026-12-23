@@ -1,0 +1,50 @@
+[
+  {
+    "headline": "UK economy stalls in October but overall growth robust",
+    "url": "https://www.bbc.co.uk/news/articles/c34gnyrvexzpo?at_medium=RSS&at_campaign=rss",
+    "is_macro_claim": true,
+    "fallacy": "Base-Effect Distortion",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.20 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "The nominal GDP growth rate may be robust, but the real GDP growth rate, adjusted for inflation, is actually stagnant. According to the snapshot, the Consumer Price Index (CPIAUCSL) is 337.2, indicating a 3.37% inflation rate, which could be masking the true state of the economy.",
+    "audited_at": "2026-12-14T04:31:40.529954"
+  },
+  {
+    "headline": "Retail Sales Surge as American Shoppers Shrug Off Inflation and High Rates",
+    "url": "https://census.gov",
+    "is_macro_claim": true,
+    "fallacy": "Debt-Funded Consumption",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.20 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "The surge in retail sales may be attributed to consumers relying on debt to fund their purchases, as the total revolving credit outstanding (REVOLSL) has reached $1,361,299.66, while the personal savings rate (PSAVERT) has decreased to 4.1%. This suggests that consumers may be consuming more than they can afford, potentially masking underlying economic issues.",
+    "audited_at": "2026-12-14T04:31:44.855320"
+  },
+  {
+    "headline": "Record Consumer Spending Signals Strong Household Balance Sheets Entering Holiday Season",
+    "url": "https://bea.gov",
+    "is_macro_claim": true,
+    "fallacy": "Debt-Funded Consumption",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.20 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "The nominal increase in consumer spending (CSUSHPISA: 334.82) may mask underlying debt-funded consumption, as households may be relying on debt to finance their spending, rather than drawing from their savings. This is evident from the high level of revolving credit outstanding (REVOLSL: 1361299.66), which suggests that households may be accumulating debt to finance their consumption, rather than relying on their own savings.",
+    "audited_at": "2026-12-14T04:31:49.479327"
+  },
+  {
+    "headline": "2008 Archive: Consumer Spending Holds Steady Despite Rising Credit Card Delinquencies",
+    "url": "https://federalreserve.gov",
+    "is_macro_claim": true,
+    "fallacy": "Debt-Funded Consumption",
+    "evidence": {
+      "CPIAUCSL": "Today: 337.20 | 2008\u201310 GFC: 215.97 (avg)",
+      "UNRATE": "Today: 4.00 | 2008\u201310 GFC: 8.23 (avg)"
+    },
+    "reality_check": "Consumer spending is steady, but the rising credit card delinquencies indicate that consumers are relying on debt to fund their consumption, which can be unsustainable in the long run. The steady consumer spending is reflected in the nominal Personal Consumption Expenditures (PCE) at $17,003.0, but the real PCE, adjusted for inflation, is $18,460.3, indicating that consumers are consuming more in real terms, but possibly at the expense of future financial stability.",
+    "audited_at": "2026-12-14T04:31:54.423750"
+  }
+]

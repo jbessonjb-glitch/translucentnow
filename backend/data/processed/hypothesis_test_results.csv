@@ -1,0 +1,4 @@
+hypothesis,variable_a,variable_b,correlation,p_value,strength,direction,is_significant,sample_size,category
+Housing Supply vs Future Unemployment (3mo),z_months_supply (lag 3mo),z_unemployment_rate,0.51,0.0,Moderate,Positive,True,85,Traditional
+Housing Supply vs Future Unemployment (6mo),z_months_supply (lag 6mo),z_unemployment_rate,0.366,0.0007,Weak,Positive,True,82,Traditional
+Mortgage Rate vs Housing Supply (contemporaneous),mortgage_rate (lag 0mo),months_supply,0.233,0.0291,Weak,Positive,True,88,Traditional

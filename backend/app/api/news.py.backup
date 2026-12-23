@@ -1,0 +1,10 @@
+from fastapi import APIRouter
+from app.services.rss_service import rss_service
+
+router = APIRouter(prefix="/api/news", tags=["news"])
+
+@router.get("/feed")
+async def get_news_feed():
+    """Fetch the latest aggregated news feed (Public)."""
+    articles = await rss_service.fetch_all_feeds()
+    return {"articles": articles}
