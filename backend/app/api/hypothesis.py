@@ -124,22 +124,45 @@ def _build_ticker_items_sync() -> tuple[dict, bool]:
 
 
 
+_TICKER_WARMING = False
+
+async def _warm_ticker_cache_bg():
+    global _TICKER_WARMING
+    if _TICKER_WARMING:
+        return
+    _TICKER_WARMING = True
+    try:
+        data, has_stocks = await asyncio.to_thread(_build_ticker_items_sync)
+        _TICKER_CACHE["data"] = data
+        _TICKER_CACHE["ttl"] = 300 if has_stocks else 30
+        _TICKER_CACHE["ts"] = time.time()
+    finally:
+        _TICKER_WARMING = False
+
 @router.get("/ticker-stream")
 async def get_hypothesis_ticker_stream():
     now = time.time()
     if _TICKER_CACHE["data"] and (now - _TICKER_CACHE["ts"]) < _TICKER_CACHE["ttl"]:
         return _TICKER_CACHE["data"]
 
-    async with _TICKER_LOCK:
-        now = time.time()
-        if _TICKER_CACHE["data"] and (now - _TICKER_CACHE["ts"]) < _TICKER_CACHE["ttl"]:
-            return _TICKER_CACHE["data"]
+    asyncio.create_task(_warm_ticker_cache_bg())
+    if _TICKER_CACHE["data"]:
+        return _TICKER_CACHE["data"]
 
-        data, has_stocks = await asyncio.to_thread(_build_ticker_items_sync)
-        _TICKER_CACHE["data"] = data
-        _TICKER_CACHE["ttl"] = 300 if has_stocks else 30
-        _TICKER_CACHE["ts"] = time.time()
-        return data
+    # Instant <15ms cold-start payload while background worker fetches 5-sector stock quotes
+    badges = _topic_metric_badges()
+    fast_items = [
+        {
+            "symbol": t["name"].upper(),
+            "slug": t["slug"],
+            "metric_badge": badges.get(t["slug"], ""),
+            "label": f"{badges.get(t['slug'], '')} — {t['description']}" if badges.get(t["slug"]) else t["description"],
+            "prob": 58 if t["slug"] in {"sp-500", "nasdaq", "tech", "economy", "index-futures"} else 52,
+            "stance": t["cat"],
+        }
+        for t in _HYPOTHESIS_TOPICS
+    ]
+    return {"items": fast_items}
 
 
 

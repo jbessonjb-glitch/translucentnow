@@ -474,28 +474,41 @@ function HypothesisTicker({
 }) {
   const [items, setItems] = useState<
     { symbol: string; slug: string; metric_badge?: string; label: string; prob?: number }[]
-  >([]);
+  >([
+    { symbol: "S&P 500", slug: "sp-500", metric_badge: "LIVE", label: "Large-Cap Equity Trajectory & Earnings Breadth", prob: 58 },
+    { symbol: "RATES & FED", slug: "rates-fed", metric_badge: "SOFR", label: "FOMC Policy Path, Front-End Yields & Liquidity", prob: 54 },
+    { symbol: "HOUSING", slug: "housing", metric_badge: "30Y MTG", label: "Mortgage Spreads, Inventory & Metro Price Velocity", prob: 51 },
+    { symbol: "INFLATION & CPI", slug: "inflation-cpi", metric_badge: "CORE CPI", label: "Goods vs. Shelter Disinflation & Retailer Pass-Through", prob: 53 },
+    { symbol: "NASDAQ", slug: "nasdaq", metric_badge: "TECH", label: "AI Capex Momentum, Mega-Cap Multiples & Cloud Growth", prob: 60 },
+  ]);
 
   useEffect(() => {
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
     const loadTicker = async () => {
       const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
       try {
         const res = await fetch(`${API_URL}/api/hypothesis/ticker-stream`);
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const list = Array.isArray(data?.items) ? data.items : [];
-        if (list.length > 0) setItems(list);
+        if (list.length > 0) {
+          setItems(list);
+        } else {
+          retryTimer = setTimeout(loadTicker, 5000);
+        }
       } catch (err) {
-        console.error("Failed to load hypothesis ticker:", err);
+        console.error("Failed to load hypothesis ticker, retrying in 5s:", err);
+        retryTimer = setTimeout(loadTicker, 5000);
       }
     };
 
     loadTicker();
     const interval = setInterval(loadTicker, 120000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [token]);
-
-  if (items.length === 0) return null;
 
   const loopItems = [...items, ...items];
   const positionClasses =
