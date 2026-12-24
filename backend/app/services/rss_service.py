@@ -178,6 +178,30 @@ async def _fetch_massive_news(limit: int = 15) -> List[Dict]:
             title = (item.get("title") or "").strip()
             if not title:
                 continue
+            if re.search(
+                r"(\bsign up\b|\bnewsletter\b|\bsubscribe now\b|\bsubscribe to\b|\bget our daily\b|\bjoin our mailing list\b)",
+                title,
+                re.I,
+            ):
+                continue
+            if re.search(
+                r"(\bsign up\b|\bnewsletter\b|\bsubscribe now\b|\bsubscribe to\b|\bget our daily\b|\bjoin our mailing list\b)",
+                title,
+                re.I,
+            ):
+                continue
+            if re.search(
+                r"(\bsign up\b|\bnewsletter\b|\bsubscribe now\b|\bget our daily\b|\bjoin our mailing list\b)",
+                title,
+                re.I,
+            ):
+                continue
+            if re.search(
+                r"(\bnewsletter\b.*\bsign\s*up\b|\bsign\s*up\s+for\b|\bsubscribe\s+to\b|\btv\s+schedule\b|\bwatch\s+live\b|\bpodcast\s+schedule\b)",
+                title,
+                re.I,
+            ):
+                continue
             if category == "Housing" and not re.search(
                 r"\b(housing|home|homes|homebuilder|mortgage|real estate|property|rent|rental|reit|condo|apartment|commercial real estate|cre|foreclosure|zillow|redfin|freddie mac|fannie mae|homeowner|landlord|case-shiller)\b",
                 f"{title} {summary}",

@@ -266,14 +266,13 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
         ollama_url = ollama_url.replace("docker.internal", "host.docker.internal")
 
     try:
-        client_llm = Client(host=ollama_url)
+        from app.services.llm_router import chat_primary_llm
         prompt = (
             "Write strictly as a senior macro research analyst in 3 concise sentences. Do NOT start with 'Here is' or mention prompt instructions. "
             f"Give a sharp 3-sentence causal macro brief on a +{rate_shock_bps} bps Fed rate hike flowing from CRE debt (SOFR {new_sofr}%) "
             f"to NNN retail leases (+{rent_lift_pct}%), retailer margins ({int(retailer_passthrough * 100)}% pass-through), and 3-month Core Goods CPI ({proj_core_goods_cpi}%)."
         )
-        res = client_llm.chat(model="llama3.1", messages=[{"role": "user", "content": prompt}], options={"temperature": 0.2})
-        raw_b = res["message"]["content"].strip()
+        raw_b, _ = chat_primary_llm(messages=[{"role": "user", "content": prompt}], temperature=0.2)
         brief = raw_b.split(":\n", 1)[-1].strip() if raw_b.lower().startswith("here is") else raw_b
     except Exception:
         pass

@@ -341,15 +341,14 @@ async def team_profile(slug: str, team_id: str):
     )
     scouting_brief = f"{team_info.get('name', 'Team')} holds a {team_info.get('overall_record', '0-0')} record ({team_info.get('standing', 'Active')}) with a {pdiff:+.0f} differential.{proj_note}"
     try:
-        client_llm = Client(host=ollama_url)
+        from app.services.llm_router import chat_primary_llm
         prompt = (
             "Write strictly as a senior sports quantitative analyst in 3 concise sentences. Never start with 'Here is' or mention prompt instructions. "
-            f"Analyze  scouting & next-game predictability brief for {team_info.get('name')} ({slug.upper()}). "
+            f"Analyze scouting & next-game predictability brief for {team_info.get('name')} ({slug.upper()}). "
             f"Record: {team_info.get('overall_record')}, Division: {team_info.get('division_record')}, Differential: {pdiff:+.1f}. "
             f"Next Matchup: {next_game_proj}. Active Injuries: {injured_cnt}. Headlines: {[n['title'] for n in news_items[:5]]}."
         )
-        res = client_llm.chat(model="llama3.1", messages=[{"role": "user", "content": prompt}], options={"temperature": 0.2})
-        raw_sb = res["message"]["content"].strip()
+        raw_sb, _ = chat_primary_llm(messages=[{"role": "user", "content": prompt}], temperature=0.2)
         scouting_brief = raw_sb.split(":\n", 1)[-1].strip() if raw_sb.lower().startswith("here is") else raw_sb
     except Exception:
         pass

@@ -24,7 +24,7 @@ _CITY_FEEDS = {
 
 def _fetch_city_articles(city: str) -> list:
     clean_city = (city or "Denver").strip()
-    ck = f"city_local_v2_{clean_city.lower()}"
+    ck = f"city_local_v3_{clean_city.lower()}"
     cached = _cache_get(ck, 300)
     if cached:
         return cached

@@ -119,16 +119,14 @@ async def ask_translucent_data(req: AskRequest, request: Request):
     )
 
     try:
-        client = Client(host=ollama_url)
-        res = client.chat(
-            model="llama3.1",
+        from app.services.llm_router import chat_primary_llm
+        answer, _ = chat_primary_llm(
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": q},
             ],
-            options={"temperature": 0.2},
+            temperature=0.2,
         )
-        answer = res["message"]["content"].strip()
     except Exception:
         answer = (
             f"Based on TranslucentNow's live feed: S&P 500 is at {b.get('SP500', 5950)} (carry basis {basis:+.2f} pts), "

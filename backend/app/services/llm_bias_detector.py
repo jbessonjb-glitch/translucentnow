@@ -31,18 +31,17 @@ Text to analyze:
 {text[:2500]}"""
 
         try:
-            response = ollama_client.chat(
-                model=self.model,
+            from app.services.llm_router import chat_primary_llm
+            raw, used_model = chat_primary_llm(
                 messages=[{"role": "user", "content": prompt}],
-                format="json",
-                options={"temperature": 0.1},
+                temperature=0.1,
+                json_mode=True,
             )
-            raw = response["message"]["content"]
             parsed = json.loads(raw)
             return {
                 "parsed": parsed,
                 "llm_analysis": raw,
-                "model_used": self.model,
+                "model_used": used_model,
                 "status": "success",
             }
         except Exception as e:

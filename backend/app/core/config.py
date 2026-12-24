@@ -2,6 +2,9 @@ from pydantic_settings import BaseSettings
 from functools import lru_cache
 
 class Settings(BaseSettings):
+    GOOGLE_API_KEY: str = ""
+    GOOGLE_CSE_ID: str = ""
+    GOOGLE_API_DAILY_CAP: int = 50
     # Database
     DATABASE_URL: str
     
@@ -30,6 +33,7 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "./uploads"
     
     class Config:
+        extra = "ignore"
         env_file = ".env"
         env_file_encoding = "utf-8"
         

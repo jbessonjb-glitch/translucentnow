@@ -54,11 +54,18 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 # 4. Add middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://translucentnow.com",
+        "https://translucentnow.com",
+        "translucentnow-production-5c000af0.up.railway.app",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # 5. Include all routers AFTER 'app' is defined
 app.include_router(auth.router)
