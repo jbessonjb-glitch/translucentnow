@@ -1,0 +1,103 @@
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+
+const inter = Inter({ subsets: ["latin"] });
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://translucentnow.com";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "TranslucentNow — Less Noise. Better Data. Total Clarity. | Market, Macro & Media Intelligence",
+    template: "%s | TranslucentNow",
+  },
+  description:
+    "Less noise. Better data. Total clarity. Real-time S&P 500, Index Futures, FRED macroeconomic causal trees, Metro vs. National comparisons, Glass-Box NLP bias audits, and narrated market briefings.",
+  keywords: [
+    "TranslucentNow",
+    "raw market data",
+    "macroeconomic causal trees",
+    "S&P 500 futures basis",
+    "FRED economic data",
+    "SOFR commercial real estate CPI",
+    "news bias analyzer",
+    "Monte Carlo market hypothesis",
+    "Metro vs National housing data",
+    "Seven Pelican LLC",
+  ],
+  authors: [{ name: "Seven Pelican LLC" }],
+  creator: "Seven Pelican LLC",
+  publisher: "TranslucentNow",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: SITE_URL,
+    siteName: "TranslucentNow",
+    title: "TranslucentNow — Less Noise. Better Data. Total Clarity.",
+    description:
+      "Real-time market indices, index futures carry spreads, causal macro transmission models, and transparent NLP news audits.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TranslucentNow — Less Noise. Better Data. Total Clarity.",
+    description:
+      "Real-time market indices, causal macro transmission models, and transparent NLP news audits.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: "TranslucentNow",
+        legalName: "Seven Pelican LLC",
+        url: SITE_URL,
+        slogan: "Less noise. Better data. Total clarity.",
+        description:
+          "Objective market intelligence, macroeconomic causal modeling, and transparent media framing analysis.",
+      },
+      {
+        "@type": "WebSite",
+        name: "TranslucentNow",
+        url: SITE_URL,
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${SITE_URL}/?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
+
+  return (
+    <html lang="en">
+      <body className={inter.className}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        {children}
+      </body>
+    </html>
+  );
+}

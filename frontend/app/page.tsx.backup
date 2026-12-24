@@ -1,0 +1,695 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
+import { Shield, Zap, Globe, ExternalLink, LogIn, Upload, Filter, TrendingUp } from "lucide-react";
+
+// ============================================
+// UPLOAD FORM COMPONENT
+// ============================================
+function UploadForm({ token, role }: { token: string | null; role: string | null }) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [result, setResult] = useState<any>(null);
+  
+  const [headline, setHeadline] = useState("");
+  const [content, setContent] = useState("");
+  const [beat, setBeat] = useState("");
+  const [editorialPurpose, setEditorialPurpose] = useState("");
+  const [targetPublication, setTargetPublication] = useState("");
+  
+  const [gigTitle, setGigTitle] = useState("");
+  const [gigDescription, setGigDescription] = useState("");
+  const [niche, setNiche] = useState("");
+  const [pitchAngle, setPitchAngle] = useState("");
+  const [targetMarket, setTargetMarket] = useState("");
+  const [rate, setRate] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) { toast.error("Please log in first"); return; }
+    setIsSubmitting(true);
+    setResult(null);
+
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      let endpoint = role === "journalist" ? "/api/journalists/articles" : "/api/freelancers/gigs";
+      let body = role === "journalist" 
+        ? { headline, content, status: "draft" }
+        : { title: gigTitle, description: `${gigDescription}\n\nNiche: ${niche}\nAngle: ${pitchAngle}\nTarget: ${targetMarket}`, price: rate ? parseFloat(rate) : null };
+
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || "Submission failed");
+      }
+
+      const data = await response.json();
+      setResult(data);
+      toast.success(role === "journalist" ? "Article saved!" : "Gig posted!");
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (!token) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center">
+          <p className="text-slate-500">Please log in as a Journalist or Freelancer to access this feature.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid md:grid-cols-2 gap-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="capitalize">{role === "journalist" ? "📝 Submit Article Draft" : "💼 Post a Gig / Pitch"}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {role === "journalist" ? (
+              <>
+                <div><label className="text-sm font-medium">Headline</label><Input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Your article headline" required /></div>
+                <div><label className="text-sm font-medium">Topic / Beat</label><Input value={beat} onChange={(e) => setBeat(e.target.value)} placeholder="e.g., Politics, Tech, Environment" /></div>
+                <div><label className="text-sm font-medium">Article Content</label><Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Paste or write your article draft here..." className="min-h-[150px]" required /></div>
+                <div><label className="text-sm font-medium">Why this story? (Editorial Purpose)</label><Textarea value={editorialPurpose} onChange={(e) => setEditorialPurpose(e.target.value)} placeholder="Explain why this story matters right now..." className="min-h-[80px]" /></div>
+                <div><label className="text-sm font-medium">Target Publication</label><Input value={targetPublication} onChange={(e) => setTargetPublication(e.target.value)} placeholder="e.g., The Guardian, NYT" /></div>
+              </>
+            ) : (
+              <>
+                <div><label className="text-sm font-medium">Gig / Pitch Title</label><Input value={gigTitle} onChange={(e) => setGigTitle(e.target.value)} placeholder="What are you offering?" required /></div>
+                <div><label className="text-sm font-medium">Topic / Niche</label><Input value={niche} onChange={(e) => setNiche(e.target.value)} placeholder="e.g., investigative, feature, opinion" /></div>
+                <div><label className="text-sm font-medium">Description</label><Textarea value={gigDescription} onChange={(e) => setGigDescription(e.target.value)} placeholder="Describe your gig or story pitch..." className="min-h-[100px]" required /></div>
+                <div><label className="text-sm font-medium">Pitch Angle (Why this matters)</label><Textarea value={pitchAngle} onChange={(e) => setPitchAngle(e.target.value)} placeholder="What makes this story timely and unique?" className="min-h-[80px]" /></div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="text-sm font-medium">Target Market</label><Input value={targetMarket} onChange={(e) => setTargetMarket(e.target.value)} placeholder="e.g., US, UK, Global" /></div>
+                  <div><label className="text-sm font-medium">Proposed Rate ($)</label><Input type="number" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="500" /></div>
+                </div>
+              </>
+            )}
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? "Submitting..." : (role === "journalist" ? "Save Draft & Check Bias" : "Post Gig")}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Zap className="h-5 w-5 text-purple-600" /> Results</CardTitle></CardHeader>
+        <CardContent>
+          {!result && !isSubmitting && <div className="text-center text-slate-500 py-12">Submit your {role === "journalist" ? "article" : "gig"} to see results here.</div>}
+          {isSubmitting && <div className="text-center text-slate-500 py-12 animate-pulse">Saving and analyzing...</div>}
+          {result && (
+            <div className="space-y-4">
+              <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                <p className="text-sm text-green-800 font-medium">✅ {role === "journalist" ? "Article saved successfully!" : "Gig posted successfully!"}</p>
+                <p className="text-xs text-green-700 mt-1">ID: {result.id}</p>
+              </div>
+              {result.bias_report && (
+                <>
+                  <div className="p-4 bg-slate-100 rounded-lg">
+                    <h3 className="font-semibold mb-2">Bias Risk Score</h3>
+                    <div className="flex items-center gap-4">
+                      <span className={`text-3xl font-bold ${result.bias_report.risk_level === "HIGH" ? "text-red-600" : result.bias_report.risk_level === "MEDIUM" ? "text-yellow-600" : "text-green-600"}`}>
+                        {result.bias_report.bias_risk_score}/100
+                      </span>
+                      <span className="text-sm font-medium px-2 py-1 rounded bg-white border">{result.bias_report.risk_level} RISK</span>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm text-slate-600">Subjectivity: {result.bias_report.subjectivity_score}</p>
+                    <p className="text-sm text-slate-600">Polarity: {result.bias_report.polarity_score}</p>
+                  </div>
+                  {result.bias_report.flagged_subjective_phrases?.length > 0 && (
+                    <div>
+                      <h3 className="font-semibold mb-2 text-red-600">Flagged Phrases</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {result.bias_report.flagged_subjective_phrases.map((phrase: string, idx: number) => (
+                          <span key={idx} className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">{phrase}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ============================================
+// HYPOTHESIS DASHBOARD (BLOOMBERG/TERMINAL STYLE)
+// ============================================
+function HypothesisDashboard({ token }: { token: string | null }) {
+  const [selectedTopic, setSelectedTopic] = useState("tech");
+  const [analysis, setAnalysis] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [topics, setTopics] = useState<any[]>([]);
+
+  useEffect(() => { fetchTopics(); }, []);
+  useEffect(() => { if (token) analyzeTopic(selectedTopic); }, [selectedTopic, token]);
+
+  const fetchTopics = async () => {
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const response = await fetch(`${API_URL}/api/hypothesis/topics`);
+      if (response.ok) setTopics((await response.json()).topics || []);
+    } catch (error) { console.error("Failed to fetch topics", error); }
+  };
+
+  const analyzeTopic = async (topic: string) => {
+    if (!token) return;
+    setIsLoading(true);
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const response = await fetch(`${API_URL}/api/hypothesis/analyze/${topic}`, { headers: { "Authorization": `Bearer ${token}` } });
+      if (response.ok) setAnalysis(await response.json());
+    } catch (error) { console.error("Failed to analyze topic", error); }
+    finally { setIsLoading(false); }
+  };
+
+  if (!token) {
+    return <div className="p-8 text-center text-slate-500 border rounded">Please log in to access Nexus Hypothesis.</div>;
+  }
+
+  const prob = analysis?.probability_positive || 50;
+  const statusColor = prob >= 70 ? "bg-emerald-500" : prob >= 55 ? "bg-blue-500" : prob >= 45 ? "bg-amber-500" : "bg-red-500";
+
+  return (
+    <div className="space-y-4 font-sans">
+      {/* Header & Toggles */}
+      <div className="flex items-center justify-between border-b pb-3">
+        <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <TrendingUp className="h-4 w-4 text-blue-600" /> Nexus Predictive Assessment
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {topics.length === 0 ? <span className="text-xs text-slate-400">Loading...</span> : topics.map((topic) => (
+            <button key={topic.slug} onClick={() => setSelectedTopic(topic.slug)} className={`px-3 py-1 text-xs font-semibold rounded transition-all ${selectedTopic === topic.slug ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
+              {topic.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="text-center py-12 text-sm text-slate-500 animate-pulse">Processing 1,000 simulations...</div>
+      ) : analysis ? (
+        <div className="grid grid-cols-12 gap-4">
+          
+          {/* 1. THE NEXUS TAKE (Compact Header) */}
+          <div className="col-span-12 md:col-span-8 border border-slate-200 rounded p-4 bg-white">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">The Nexus Take</p>
+                <h3 className="text-xl font-bold flex items-center gap-2 mt-1">
+                  <span className={`w-2.5 h-2.5 rounded-full ${statusColor}`}></span>
+                  <span className="uppercase">{analysis.outcome} OUTLOOK</span>
+                </h3>
+              </div>
+              <div className="text-right">
+                <p className="text-2xl font-bold font-mono text-slate-900">{analysis.probability_positive}%</p>
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Prob. Upside</p>
+              </div>
+            </div>
+            <p className="text-sm text-slate-700 leading-snug mt-3 border-t pt-3 border-slate-100">
+              {analysis.summary}
+            </p>
+          </div>
+
+          {/* 2. KEY METRICS (Dense Grid) */}
+          <div className="col-span-12 md:col-span-4 grid grid-cols-3 gap-2">
+            <div className="border border-slate-200 rounded p-3 bg-white text-center">
+              <p className={`text-lg font-bold font-mono ${analysis.expected_return >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                {analysis.expected_return > 0 ? '+' : ''}{analysis.expected_return}%
+              </p>
+              <p className="text-[10px] uppercase text-slate-500 font-bold mt-1">Exp. Return</p>
+            </div>
+            <div className="border border-slate-200 rounded p-3 bg-white text-center">
+              <p className="text-lg font-bold font-mono text-purple-600">{analysis.volatility}%</p>
+              <p className="text-[10px] uppercase text-slate-500 font-bold mt-1">Volatility</p>
+            </div>
+            <div className="border border-slate-200 rounded p-3 bg-white text-center">
+              <p className="text-lg font-bold font-mono text-slate-700">{analysis.data_points}</p>
+              <p className="text-[10px] uppercase text-slate-500 font-bold mt-1">Data Pts</p>
+            </div>
+          </div>
+
+          {/* 3. MONTE CARLO PERCENTILES (Tight Row) */}
+          <div className="col-span-12 border border-slate-200 rounded p-4 bg-white">
+            <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-3">Monte Carlo Distribution (90-Day Horizon)</p>
+            <div className="grid grid-cols-5 gap-2">
+              {analysis.percentile_returns && Object.entries(analysis.percentile_returns).map(([key, value]: any) => {
+                const isPos = value > 0;
+                return (
+                  <div key={key} className={`border rounded p-2 text-center ${isPos ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
+                    <p className="text-[10px] font-bold text-slate-500 uppercase">{key.replace('p', '')}th %ile</p>
+                    <p className={`text-sm font-bold font-mono ${isPos ? 'text-emerald-700' : 'text-red-700'}`}>
+                      {isPos ? '+' : ''}{value}%
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex justify-between mt-2 text-[10px] text-slate-400 font-medium">
+              <span>Worst Case (5th)</span>
+              <span>Median (50th)</span>
+              <span>Best Case (95th)</span>
+            </div>
+          </div>
+
+          {/* 4. INDIVIDUAL STOCKS (If available) */}
+          {analysis.individual_stocks && Object.keys(analysis.individual_stocks).length > 0 && (
+            <div className="col-span-12 border border-slate-200 rounded p-4 bg-white">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-3">Individual Breakdown</p>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                {Object.entries(analysis.individual_stocks).map(([ticker, info]: any) => (
+                  <div key={ticker} className="border border-slate-200 rounded p-2 flex justify-between items-center bg-slate-50">
+                    <div>
+                      <p className="text-xs font-bold text-slate-900">{ticker}</p>
+                      <p className="text-[10px] text-slate-500 font-mono">${info.current}</p>
+                    </div>
+                    <p className={`text-xs font-bold font-mono ${info.ytd_return >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                      {info.ytd_return > 0 ? '+' : ''}{info.ytd_return}%
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 5. SENTIMENT & HEADLINES */}
+          <div className="col-span-12 md:col-span-4 border border-slate-200 rounded p-4 bg-white">
+            <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-3">News Sentiment</p>
+            
+            {(() => {
+              const pos = analysis.sentiment_breakdown?.positive || 0;
+              const neg = analysis.sentiment_breakdown?.negative || 0;
+              const unc = analysis.sentiment_breakdown?.uncertain || 0;
+              const total = pos + neg + unc || 1;
+              
+              const posPct = (pos / total) * 100;
+              const negPct = (neg / total) * 100;
+              
+              const netScore = ((pos - neg) / total).toFixed(2);
+              const netLabel = netScore > 0.2 ? "Bullish" : netScore < -0.2 ? "Bearish" : "Neutral";
+              const netColor = netScore > 0.2 ? "text-emerald-600" : netScore < -0.2 ? "text-red-600" : "text-slate-600";
+
+              return (
+                <>
+                  {/* Net Signal & Total */}
+                  <div className="flex justify-between items-end mb-3 border-b border-slate-100 pb-3">
+                    <div>
+                      <p className="text-[10px] text-slate-500 uppercase font-bold">Net Signal</p>
+                      <p className={`text-lg font-bold font-mono ${netColor}`}>{netLabel} ({netScore > 0 ? '+' : ''}{netScore})</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-slate-500 uppercase font-bold">Total Signals</p>
+                      <p className="text-lg font-bold font-mono text-slate-700">{total}</p>
+                    </div>
+                  </div>
+
+                  {/* Visual Distribution Bar */}
+                  <div className="w-full h-2 bg-slate-100 rounded-full flex overflow-hidden mb-3">
+                    <div className="h-full bg-emerald-500 transition-all" style={{ width: `${posPct}%` }}></div>
+                    <div className="h-full bg-red-500 transition-all" style={{ width: `${negPct}%` }}></div>
+                    <div className="h-full bg-amber-400 transition-all" style={{ width: `${100 - posPct - negPct}%` }}></div>
+                  </div>
+
+                  {/* Raw Counts */}
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase">Pos</p>
+                      <p className="text-sm font-bold font-mono text-emerald-600">{pos}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase">Neg</p>
+                      <p className="text-sm font-bold font-mono text-red-600">{neg}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase">Unc</p>
+                      <p className="text-sm font-bold font-mono text-amber-600">{unc}</p>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+          
+
+          <div className="col-span-12 md:col-span-8 border border-slate-200 rounded p-4 bg-white">
+            <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-3">Supporting Evidence</p>
+            <div className="space-y-2 max-h-[200px] overflow-y-auto pr-2">
+              {analysis.supporting_headlines && analysis.supporting_headlines.length > 0 ? (
+                analysis.supporting_headlines.map((headline: any, idx: number) => (
+                  <div key={idx} className="border-b border-slate-100 pb-2 last:border-0">
+                    <a href={headline.link} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-slate-900 hover:text-blue-600 line-clamp-1">
+                      {headline.title}
+                    </a>
+                    <p className="text-[10px] text-slate-500 mt-0.5">{headline.source}</p>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs text-slate-400">No specific articles found for this sector.</p>
+              )}
+            </div>
+          </div>
+
+        </div>
+      ) : (
+        <div className="text-center py-12 text-sm text-slate-500">Select a topic to generate assessment.</div>
+      )}
+    </div>
+  );
+}
+
+// ============================================
+// ABOUT MODAL COMPONENT
+// ============================================
+function AboutModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div className="bg-white border border-slate-200 rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <Shield className="h-5 w-5 text-blue-600" />
+            <h2 className="text-xl font-bold text-slate-900">About Nexus</h2>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+        
+        <div className="p-6 space-y-6 text-sm text-slate-700 leading-relaxed">
+          <p>
+            <strong className="text-slate-900">Nexus</strong> is an objective intelligence platform designed for journalists, freelancers, and analytical thinkers. In an era of information overload and media bias, Nexus provides a clear, data-driven lens to understand the world.
+          </p>
+          
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="p-4 bg-slate-50 rounded border border-slate-200">
+              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2"><Zap className="h-4 w-4 text-purple-600"/> Bias Detection</h3>
+              <p className="text-xs">Advanced NLP models analyze text for subjective phrasing, loaded language, and hypothetical claims, giving you an instant objectivity score.</p>
+            </div>
+            <div className="p-4 bg-slate-50 rounded border border-slate-200">
+              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2"><TrendingUp className="h-4 w-4 text-blue-600"/> Predictive Analytics</h3>
+              <p className="text-xs">Our proprietary engine runs 1,000+ Monte Carlo simulations, combining real-time market data (Yahoo, FRED) with live news sentiment to forecast sector probabilities.</p>
+            </div>
+          </div>
+
+          <p>
+            Whether you are drafting an investigative piece, pitching a freelance gig, or modeling market risk, Nexus aggregates the signal and filters out the noise. 
+          </p>
+          
+          <div className="pt-4 border-t border-slate-100 text-xs text-slate-500 flex justify-between">
+            <span>Version 1.0.0</span>
+            <span>Powered by Translucent Now</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+// ============================================
+// MAIN APP COMPONENT
+// ============================================
+export default function AppPage() {
+  const [token, setToken] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const [news, setNews] = useState<any[]>([]);
+  const [isLoadingNews, setIsLoadingNews] = useState(true);
+  const [weather, setWeather] = useState<any>(null);
+  
+  const [text, setText] = useState("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [result, setResult] = useState<any>(null);
+
+  const [isLogin, setIsLogin] = useState(true);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authRole, setAuthRole] = useState("user");
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const categories = ["All", "Sports", "Entertainment & Books", "Independent & Community", "Tech", "World"];
+
+  useEffect(() => {
+    const savedToken = localStorage.getItem("token");
+    const savedRole = localStorage.getItem("role");
+    if (savedToken) { setToken(savedToken); setRole(savedRole); }
+    fetchNews();
+    fetchWeather();
+  }, []);
+
+  const fetchNews = async () => {
+    setIsLoadingNews(true);
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const response = await fetch(`${API_URL}/api/news/feed`);
+      if (response.ok) setNews((await response.json()).articles || []);
+    } catch (error) { console.error("Failed to fetch news", error); }
+    finally { setIsLoadingNews(false); }
+  };
+
+  const fetchWeather = async () => {
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      // Get IP location first
+      const geoRes = await fetch(`${API_URL}/api/geo/ip/current`);
+      const geoData = await geoRes.json();
+      
+      if (geoData.latitude && geoData.longitude) {
+        // Get 7-day forecast
+        const weatherRes = await fetch(`${API_URL}/api/weather/forecast/${geoData.latitude}/${geoData.longitude}`);
+        const weatherData = await weatherRes.json();
+        setWeather(weatherData);
+        // Save geoData to a ref or state if you want to display the city name
+        setGeoData(geoData); 
+      }
+    } catch (error) {
+      console.error("Failed to fetch weather", error);
+    }
+  };
+
+    
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsAuthLoading(true);
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
+      const body = isLogin ? { email: authEmail, password: authPassword } : { email: authEmail, password: authPassword, role: authRole };
+      const response = await fetch(`${API_URL}${endpoint}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!response.ok) { const error = await response.json(); throw new Error(error.detail || "Auth failed"); }
+      const data = await response.json();
+      localStorage.setItem("token", data.access_token);
+      localStorage.setItem("role", data.role);
+      setToken(data.access_token);
+      setRole(data.role);
+      setOpen(false);
+      toast.success(isLogin ? "Logged in!" : "Account created!");
+    } catch (error: any) { toast.error(error.message); }
+    finally { setIsAuthLoading(false); }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    setToken(null);
+    setRole(null);
+    toast.success("Logged out");
+  };
+
+  const handleAnalyze = async () => {
+    if (!token) { toast.error("Please log in to use the Bias Analyzer"); setOpen(true); return; }
+    if (text.trim().length < 10) { toast.error("Please enter at least 10 characters."); return; }
+    setIsAnalyzing(true);
+    setResult(null);
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const response = await fetch(`${API_URL}/api/analyze/text`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ text, use_llm: false, scenario_type: "general" }),
+      });
+      if (!response.ok) throw new Error("Failed to analyze");
+      setResult(await response.json());
+      toast.success("Analysis complete!");
+    } catch (error) { toast.error("Analysis failed."); }
+    finally { setIsAnalyzing(false); }
+  };
+
+  const filteredNews = selectedCategory === "All" ? news : news.filter((article) => article.category === selectedCategory);
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <header className="border-b bg-white px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <div className="flex items-center gap-2">
+          <Shield className="h-6 w-6 text-blue-600" />
+          <h1 className="text-xl font-bold">Nexus</h1>
+          {role && <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full capitalize">{role}</span>}
+        </div>
+        <div>
+          {token ? (
+            <Button variant="outline" size="sm" onClick={handleLogout}><LogIn className="h-4 w-4 mr-2 rotate-180" /> AboutLogout</Button>
+          ) : (
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild><Button size="sm"><LogIn className="h-4 w-4 mr-2" /> Login / Register</Button></DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>{isLogin ? "Login to Nexus" : "Create an Account"}</DialogTitle></DialogHeader>
+                <form onSubmit={handleAuth} className="space-y-4 mt-4">
+                  <Input type="email" placeholder="Email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} required />
+                  <Input type="password" placeholder="Password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} required />
+                  {!isLogin && (
+                    <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={authRole} onChange={(e) => setAuthRole(e.target.value)}>
+                      <option value="user">General User</option>
+                      <option value="journalist">Journalist</option>
+                      <option value="freelancer">Freelancer</option>
+                    </select>
+                  )}
+                  <Button type="submit" className="w-full" disabled={isAuthLoading}>{isAuthLoading ? "Processing..." : (isLogin ? "Login" : "Register")}</Button>
+                  <p className="text-center text-sm text-slate-500 cursor-pointer hover:underline" onClick={() => setIsLogin(!isLogin)}>
+                    {isLogin ? "Need an account? Register" : "Already have an account? Login"}
+                  </p>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+      </header>
+
+      <main className="container mx-auto px-6 py-8 flex-1">
+        <Tabs defaultValue="news" className="w-full">
+          <TabsList className="mb-6">
+            <TabsTrigger value="news" className="flex items-center gap-2"><Globe className="h-4 w-4"/> Live News</TabsTrigger>
+            <TabsTrigger value="analyzer" className="flex items-center gap-2"><Zap className="h-4 w-4"/> Bias Analyzer</TabsTrigger>
+            <TabsTrigger value="hypothesis" className="flex items-center gap-2"><TrendingUp className="h-4 w-4"/> Nexus Hypothesis</TabsTrigger>
+            {(role === "journalist" || role === "freelancer" || role === "admin") && (
+              <TabsTrigger value="upload" className="flex items-center gap-2"><Upload className="h-4 w-4"/> {role === "journalist" ? "Submit Article" : "Post Gig"}</TabsTrigger>
+            )}
+          </TabsList>
+
+          <TabsContent value="news">
+            {weather && (
+              <Card className="mb-6 bg-gradient-to-r from-blue-500 to-indigo-600 text-white border-none">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div><p className="text-sm opacity-90">Local Weather</p><h2 className="text-2xl font-bold">{weather.city}, {weather.country}</h2></div>
+                  <div className="text-right"><p className="text-4xl font-bold">{weather.temp}°F</p><p className="text-sm opacity-90">Wind: {weather.wind} mph</p></div>
+                </CardContent>
+              </Card>
+            )}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Live Aggregated Feed</CardTitle>
+                <div className="flex items-center gap-2 text-sm text-slate-500"><Filter className="h-4 w-4" /><span>Filter:</span></div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2 mb-6">
+                  {categories.map((cat) => (
+                    <button key={cat} onClick={() => setSelectedCategory(cat)} className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${selectedCategory === cat ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                {isLoadingNews ? (
+                  <div className="text-center py-12 animate-pulse">Fetching live feeds...</div>
+                ) : filteredNews.length === 0 ? (
+                  <div className="text-center py-12 text-slate-500">No articles found for this category.</div>
+                ) : (
+                  <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+                    {filteredNews.map((article, idx) => (
+                      <div key={idx} className="p-4 border rounded-lg hover:bg-slate-50 transition">
+                        <div className="flex justify-between items-start mb-2">
+                          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">{article.category}</span>
+                          <span className="text-xs bg-slate-200 px-2 py-1 rounded text-slate-700">{article.source}</span>
+                        </div>
+                        <h3 className="font-semibold text-lg mb-2 text-slate-900">{article.title}</h3>
+                        <p className="text-sm text-slate-600 mb-3 line-clamp-2">{article.summary}</p>
+                        <a href={article.link} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline flex items-center gap-1">
+                          Read original <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="analyzer" className="grid md:grid-cols-2 gap-8">
+            <Card>
+              <CardHeader><CardTitle>Text Input</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                {/* SCALED DOWN TEXTAREA */}
+                <Textarea placeholder="Paste article text here to check for bias..." className="min-h-[120px]" value={text} onChange={(e) => setText(e.target.value)} />
+                <Button className="w-full" onClick={handleAnalyze} disabled={isAnalyzing}>{isAnalyzing ? "Analyzing..." : "Analyze for Bias"}</Button>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Zap className="h-5 w-5 text-purple-600"/> Results</CardTitle></CardHeader>
+              <CardContent>
+                {!result && !isAnalyzing && <div className="text-center text-slate-500 py-12">Enter text and click "Analyze"</div>}
+                {isAnalyzing && <div className="text-center text-slate-500 py-12 animate-pulse">Running NLP models...</div>}
+                {result && (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-slate-100 rounded-lg">
+                      <h3 className="font-semibold mb-2">Bias Risk Score</h3>
+                      <div className="flex items-center gap-4">
+                        <span className={`text-3xl font-bold ${result.bias_analysis.risk_level === "HIGH" ? "text-red-600" : result.bias_analysis.risk_level === "MEDIUM" ? "text-yellow-600" : "text-green-600"}`}>
+                          {result.bias_analysis.bias_risk_score}/100
+                        </span>
+                        <span className="text-sm font-medium px-2 py-1 rounded bg-white border">{result.bias_analysis.risk_level} RISK</span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Subjectivity: {result.bias_analysis.subjectivity_score} (0.0 = Objective, 1.0 = Subjective)</p>
+                      <p className="text-sm text-slate-600">Polarity: {result.bias_analysis.polarity_score} (-1.0 = Negative, 1.0 = Positive)</p>
+                    </div>
+                    {result.bias_analysis.flagged_subjective_phrases?.length > 0 && (
+                      <div>
+                        <h3 className="font-semibold mb-2 text-red-600">Flagged Phrases</h3>
+                        <div className="flex flex-wrap gap-2">
+                          {result.bias_analysis.flagged_subjective_phrases.map((phrase: string, idx: number) => (
+                            <span key={idx} className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">{phrase}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="hypothesis">
+            <HypothesisDashboard token={token} />
+          </TabsContent>
+
+          <TabsContent value="upload">
+            <UploadForm token={token} role={role} />
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}
