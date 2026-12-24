@@ -5,8 +5,18 @@ from app.core.config import get_settings
 settings = get_settings()
 
 # Create async engine with connection pooling
-engine = create_async_engine(
-    settings.DATABASE_URL,
+
+def _normalize_async_db_url(raw_url: str) -> str:
+    u = (raw_url or "").strip()
+    if u.startswith("postgres://"):
+        return "postgresql+asyncpg://" + u[len("postgres://"):]
+    if u.startswith("postgresql://"):
+        return "postgresql+asyncpg://" + u[len("postgresql://"):]
+    if u.startswith("postgresql+async://"):
+        return "postgresql+asyncpg://" + u[len("postgresql+async://"):]
+    return u
+
+engine = create_async_engine(_normalize_async_db_url(settings.DATABASE_URL),
     echo=False,
     pool_size=10,
     max_overflow=20,
