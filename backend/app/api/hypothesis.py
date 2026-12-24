@@ -299,8 +299,15 @@ def get_available_topics():
     }
 
 
-@router.get("/ticker-stream")
-def get_hypothesis_ticker_stream():
+import asyncio
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+_TICKER_CACHE: dict = {"ts": 0.0, "ttl": 300, "data": None}
+_TICKER_LOCK = asyncio.Lock()
+
+
+def _build_ticker_items_sync() -> tuple[dict, bool]:
     badges = _topic_metric_badges()
     items = []
     for t in _HYPOTHESIS_TOPICS:
@@ -310,26 +317,65 @@ def get_hypothesis_ticker_stream():
             "slug": t["slug"],
             "metric_badge": mb,
             "label": f"{mb} — {t['description']}" if mb else t["description"],
-            "prob": 58 if t["slug"] in {"sp-500", "nasdaq", "tech", "economy", "index-futures"} else 52,
+            "prob": (
+                58
+                if t["slug"] in {"sp-500", "nasdaq", "tech", "economy", "index-futures"}
+                else 52
+            ),
             "stance": t["cat"],
         })
-    for slug in ("tech", "nasdaq", "economy", "housing", "world"):
+
+    slugs = ("tech", "nasdaq", "economy", "housing", "world")
+
+    def _fetch_slug(slug: str):
         try:
-            stocks = market_data_service.get_individual_stocks(slug) or {}
-            for sym, info in list(stocks.items())[:2]:
-                chg = float(info.get("change_pct", 0) or 0)
-                prob = max(22, min(84, int(52 + chg * 4)))
-                items.append({
-                    "symbol": f"${sym}",
-                    "slug": slug,
-                    "metric_badge": f"{chg:+.1f}%",
-                    "label": f"{info.get('name', sym)} ({chg:+.1f}%)",
-                    "prob": prob,
-                    "stance": "Bullish" if prob >= 55 else ("Bearish" if prob <= 45 else "Neutral"),
-                })
+            return slug, (market_data_service.get_individual_stocks(slug) or {})
         except Exception:
-            pass
-    return {"items": items}
+            return slug, {}
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        results = list(pool.map(_fetch_slug, slugs))
+
+    seen_syms: set[str] = set()
+    for slug, stocks in results:
+        for sym, info in list(stocks.items())[:2]:
+            if sym in seen_syms:
+                continue
+            seen_syms.add(sym)
+            chg = float(info.get("change_pct", 0) or 0)
+            prob = max(22, min(84, int(52 + chg * 4)))
+            items.append({
+                "symbol": f"${sym}",
+                "slug": slug,
+                "metric_badge": f"{chg:+.1f}%",
+                "label": f"{info.get('name', sym)} ({chg:+.1f}%)",
+                "prob": prob,
+                "stance": (
+                    "Upward Lean"
+                    if prob >= 55
+                    else ("Downward Lean" if prob <= 45 else "Split")
+                ),
+            })
+
+    return {"items": items}, (len(seen_syms) > 0)
+
+
+@router.get("/ticker-stream")
+async def get_hypothesis_ticker_stream():
+    now = time.time()
+    if _TICKER_CACHE["data"] and (now - _TICKER_CACHE["ts"]) < _TICKER_CACHE["ttl"]:
+        return _TICKER_CACHE["data"]
+
+    async with _TICKER_LOCK:
+        now = time.time()
+        if _TICKER_CACHE["data"] and (now - _TICKER_CACHE["ts"]) < _TICKER_CACHE["ttl"]:
+            return _TICKER_CACHE["data"]
+
+        data, has_stocks = await asyncio.to_thread(_build_ticker_items_sync)
+        _TICKER_CACHE["data"] = data
+        _TICKER_CACHE["ttl"] = 300 if has_stocks else 30
+        _TICKER_CACHE["ts"] = time.time()
+        return data
 
 
 @router.get("/fallacy-feed/{domain}")
