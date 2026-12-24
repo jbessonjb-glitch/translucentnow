@@ -91,12 +91,12 @@ async def get_metro_anomalies():
 from app.services.fallacy_engine import get_dashboard_payload
 
 @router.get("/fallacy-dashboard")
-async def get_fallacy_dashboard(domain: str = "housing", year: str = "All"):
+def get_fallacy_dashboard(domain: str = "housing", year: str = "All"):
     return get_dashboard_payload(domain=domain, year=year)
 
 from app.services.concept_trees import build_concept_trees
 @router.get("/concept-trees")
-async def get_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 0.60):
+def get_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 0.60):
     from datetime import datetime as _dt, timezone as _tz
     _ck = f"{_dt.now(_tz.utc).strftime('%Y-%m-%d')}:{rate_shock_bps}:{retailer_passthrough}"
     _ce = _CONCEPT_TREES_CACHE.get(_ck)
@@ -108,7 +108,7 @@ async def get_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: floa
 from app.services.metro_service import compare_metros
 
 @router.get("/metro-compare")
-async def get_metro_compare(primary: str = "denver", benchmark: str = "national"):
+def get_metro_compare(primary: str = "denver", benchmark: str = "national"):
     return compare_metros(primary=primary, benchmark=benchmark)
 
 

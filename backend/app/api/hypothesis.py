@@ -284,7 +284,7 @@ def _topic_metric_badges() -> dict:
     }
 
 @router.get("/topics")
-async def get_available_topics():
+def get_available_topics():
     badges = _topic_metric_badges()
     return {
         "topics": [
@@ -300,7 +300,7 @@ async def get_available_topics():
 
 
 @router.get("/ticker-stream")
-async def get_hypothesis_ticker_stream():
+def get_hypothesis_ticker_stream():
     badges = _topic_metric_badges()
     items = []
     for t in _HYPOTHESIS_TOPICS:

@@ -1,3 +1,4 @@
+import asyncio
 from fastapi import APIRouter
 from app.services.rss_service import rss_service
 
@@ -56,7 +57,7 @@ def _fetch_city_articles(city: str) -> list:
 async def get_news_feed(city: str = "Denver"):
     """Fetch aggregated news feed enriched with dynamic geo-local arts & community stories."""
     base_articles = await rss_service["fetch_all_feeds"]()
-    local_articles = _fetch_city_articles(city)
+    local_articles = await asyncio.to_thread(_fetch_city_articles, city)
     # Interleave local articles near the top so Entertainment & Books and Independent & Community feel alive
     merged = list(base_articles)
     for idx, loc in enumerate(local_articles):
