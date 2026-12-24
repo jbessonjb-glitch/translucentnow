@@ -77,7 +77,14 @@ def _pull_live_baselines() -> Dict[str, float]:
     _TREE_CACHE[ck] = (time.time(), vals)
     return vals
 
+_CONCEPT_TREES_CACHE: dict = {}
+
 def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 0.60) -> Dict[str, Any]:
+    import time as _t
+    _ck = (round(float(rate_shock_bps), 2), round(float(retailer_passthrough), 3))
+    _hit = _CONCEPT_TREES_CACHE.get(_ck)
+    if _hit and (_t.time() - _hit[0]) < 300:
+        return _hit[1]
     b = _pull_live_baselines()
     shock_pct = rate_shock_bps / 100.0
     basis = round(b["SP500"] * ((b["SOFR"] - 1.35) / 100.0) * (90.0 / 365.0), 2)
@@ -294,7 +301,7 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
     log_macro_snapshot(b, rate_shock_bps, retailer_passthrough, proj_core_goods_cpi, basis)
     from datetime import datetime as _dt2, timezone as _tz2
     _now = _dt2.now(_tz2.utc)
-    return {
+    _res_ct = {
         "as_of_date": _now.strftime("%b %d, %Y"),
         "last_updated": _now.strftime("%Y-%m-%d"),
         "baselines": b,
@@ -308,4 +315,5 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
             "cre_transmission": cre_tree.model_dump(),
         },
     }
-
+    _CONCEPT_TREES_CACHE[_ck] = (_t.time(), _res_ct)
+    return _res_ct

@@ -31,7 +31,7 @@ def chat_primary_llm(
             }
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
-            with httpx.Client(timeout=18.0) as client:
+            with httpx.Client(timeout=6.0) as client:
                 resp = client.post(
                     OPENAI_CHAT_URL,
                     headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -43,6 +43,9 @@ def chat_primary_llm(
                     return content, openai_model
         except Exception as e:
             print(f"⚠️ OpenAI primary call failed ({e}), falling back to Ollama...")
+
+    if os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("ENVIRONMENT", "").lower() == "production":
+        raise RuntimeError("No local Ollama daemon in cloud production")
 
     ollama_url = (
         getattr(settings, "ollama_host", None)
