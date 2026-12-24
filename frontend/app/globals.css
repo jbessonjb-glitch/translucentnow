@@ -141,7 +141,7 @@
 .animate-nexus-marquee {
   display: flex;
   width: max-content;
-  animation: nexus-marquee 180s linear infinite;
+  animation: nexus-marquee 45s linear infinite;
 }
 
 .animate-nexus-marquee:hover {
