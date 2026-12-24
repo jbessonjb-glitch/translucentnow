@@ -1,310 +1,73 @@
 import asyncio
 import json
-import os
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.core.database import get_db
-from app.core.deps import get_current_user
-from app.services.fallacy_engine import audit_single_headline, get_macro_dataframe
-from app.services.hypothesis_engine import hypothesis_engine
-from app.services.market_data_service import market_data_service
-from app.services.rss_service import rss_service
-
-router = APIRouter(prefix="/api/hypothesis", tags=["hypothesis"])
-
-BENCHMARK_HEADLINES = {
-    "housing": [
-        {
-            "title": "Housing Crash Could Trigger Banking Crisis Worse Than 2008: Prices Will Fall Through the Floor",
-            "link": "https://yahoo.com",
-        },
-        {
-            "title": "Home Prices Hit Record Highs Despite 6.5% Mortgage Rates as Buyers Return",
-            "link": "https://freddiemac.com",
-        },
-        {
-            "title": "2008 Archive: Subprime Mortgage Losses Will Remain Contained to Housing Sector",
-            "link": "https://federalreserve.gov",
-        },
-    ],
-    "spending": [
-        {
-            "title": "Retail Sales Surge as American Shoppers Shrug Off Inflation and High Rates",
-            "link": "https://census.gov",
-        },
-        {
-            "title": "Record Consumer Spending Signals Strong Household Balance Sheets Entering Holiday Season",
-            "link": "https://bea.gov",
-        },
-        {
-            "title": "2008 Archive: Consumer Spending Holds Steady Despite Rising Credit Card Delinquencies",
-            "link": "https://federalreserve.gov",
-        },
-    ],
-}
-
-
-_HYPOTHESIS_TOPICS = [
-    {"name": "S&P 500", "slug": "sp-500", "cat": "Economy", "base": "economy", "tickers": ["SPY", "RSP", "IVV", "VOO", "DIA"], "q": "S&P 500 stocks earnings equities wall street", "kw": ("s&p", "sp500", "equities", "stocks", "wall street", "earnings", "index"), "description": "Broad U.S. large-cap stocks tracking overall corporate health."},
-    {"name": "Nasdaq", "slug": "nasdaq", "cat": "Tech", "base": "nasdaq", "tickers": ["QQQ", "NVDA", "MSFT", "AAPL", "AVGO"], "q": "Nasdaq tech stocks AI semiconductor software", "kw": ("nasdaq", "tech", "ai", "semiconductor", "software", "cloud"), "description": "Growth and innovation stocks sensitive to interest rate shifts."},
-    {"name": "Index Futures", "slug": "index-futures", "cat": "Economy", "base": "economy", "tickers": ["ES=F", "NQ=F", "YM=F", "RTY=F", "^VIX"], "q": "S&P 500 futures E-mini CME Treasury futures", "kw": ("futures", "e-mini", "basis", "sofr", "volatility", "vix", "cme"), "description": "24-hour derivative contracts pricing where markets head next."},
-    {"name": "Tech", "slug": "tech", "cat": "Tech", "base": "tech", "tickers": ["XLK", "NVDA", "ORCL", "AMD", "META"], "q": "artificial intelligence semiconductors cloud data center tech", "kw": ("tech", "ai", "chip", "cloud", "nvidia", "apple", "google", "oracle"), "description": "Software, semiconductors, and AI infrastructure driving market cap."},
-    {"name": "Economy", "slug": "economy", "cat": "Economy", "base": "economy", "tickers": ["SPY", "IWM", "XLI", "TLT", "UUP"], "q": "US economy GDP jobs report labor market BEA", "kw": ("economy", "gdp", "jobs", "payroll", "growth", "recession", "labor"), "description": "GDP growth, jobs, and broad macroeconomic momentum."},
-    {"name": "Rates & Fed", "slug": "rates-fed", "cat": "Economy", "base": "economy", "tickers": ["SHY", "IEF", "TLT", "ZQ=F", "KRE"], "q": "Federal Reserve interest rates FOMC SOFR Powell", "kw": ("fed", "rate", "powell", "fomc", "sofr", "yield", "interest"), "description": "Federal Reserve policy, SOFR, and the cost of borrowing money."},
-    {"name": "Inflation & CPI", "slug": "inflation-cpi", "cat": "Economy", "base": "economy", "tickers": ["TIP", "VTIP", "GLD", "XLP", "RINF"], "q": "inflation CPI PCE consumer prices cost of living", "kw": ("inflation", "cpi", "pce", "prices", "cost", "tariff"), "description": "Consumer price trends, shelter costs, and purchasing power."},
-    {"name": "Bonds & Fixed Income", "slug": "bonds", "cat": "Economy", "base": "economy", "tickers": ["TLT", "AGG", "LQD", "HYG", "IEF"], "q": "Treasury yields corporate bonds fixed income duration", "kw": ("bond", "treasury", "yield", "duration", "fixed income", "corporate debt"), "description": "Treasury yields and debt markets signaling recession or growth."},
-    {"name": "Credit & Lending", "slug": "credit-lending", "cat": "Economy", "base": "economy", "tickers": ["KRE", "XLF", "BKLN", "HYG", "JPM"], "q": "bank lending commercial credit loan default private credit spreads", "kw": ("credit", "lending", "loan", "bank", "spread", "default", "private credit", "debt"), "description": "Bank deposits, commercial loans, and credit spread stress."},
-    {"name": "Housing", "slug": "housing", "cat": "Housing", "base": "housing", "tickers": ["XHB", "ITB", "VNQ", "DHI", "LEN"], "q": "housing market mortgage rates home prices Case-Shiller", "kw": ("housing", "home", "mortgage", "buyer", "case-shiller", "realty"), "description": "Mortgage rates, home prices, and residential supply."},
-    {"name": "Commercial Real Estate", "slug": "commercial-real-estate", "cat": "Housing", "base": "housing", "tickers": ["VNQ", "XLRE", "PLD", "O", "SPG"], "q": "commercial real estate office refinancing retail lease cap rates REIT", "kw": ("commercial real estate", "office", "landlord", "lease", "reit", "cap rate", "data center", "property"), "description": "Retail rents, office refinancing, cap rates, and data centers."},
-    {"name": "Construction & Industrials", "slug": "construction-industrials", "cat": "Economy", "base": "economy", "tickers": ["XLI", "CAT", "URI", "PWR", "VMC"], "q": "construction starts industrial manufacturing warehouse infrastructure", "kw": ("construction", "industrial", "warehouse", "manufacturing", "plant", "infrastructure", "factory"), "description": "Housing starts, warehousing, manufacturing, and physical builds."},
-    {"name": "Retail & Consumer", "slug": "retail-consumer", "cat": "Economy", "base": "economy", "tickers": ["XRT", "XLY", "WMT", "AMZN", "COST"], "q": "retail sales consumer spending BEA personal consumption", "kw": ("retail", "consumer", "spending", "shopper", "inventory", "store", "sales"), "description": "Store margins, rent pass-throughs, and household spending."},
-    {"name": "Commodities & Energy", "slug": "commodities-energy", "cat": "World", "base": "world", "tickers": ["BZ=F", "CL=F", "GC=F", "XLE", "COPX"], "q": "crude oil gold copper energy commodities supply", "kw": ("oil", "gold", "copper", "energy", "commodity", "gas", "metal", "mining"), "description": "Oil, metals, and raw materials driving supply-chain costs."},
-    {"name": "Currencies & FX", "slug": "currencies-fx", "cat": "World", "base": "world", "tickers": ["UUP", "FXE", "FXY", "CYB", "UDN"], "q": "US dollar index DXY currency exchange rate yen euro", "kw": ("dollar", "dxy", "currency", "fx", "yen", "euro", "yuan"), "description": "U.S. dollar strength and cross-border capital flows."},
-    {"name": "World", "slug": "world", "cat": "World", "base": "world", "tickers": ["EFA", "EEM", "FXI", "VGK", "ACWI"], "q": "global economy central banks G20 trade tariffs", "kw": ("world", "china", "europe", "g20", "trade", "tariff", "global"), "description": "Global central banks, trade shifts, and international markets."},
-]
-
-_TOPIC_MAP = {t["slug"]: t for t in _HYPOTHESIS_TOPICS}
-
-def _fetch_topic_rss_supplement(query_str: str, max_items: int = 16) -> list:
-    import urllib.parse, feedparser, requests
-    q = urllib.parse.quote_plus(query_str)
-    url = "https://google.com" + q + "&hl=en-US&gl=US&ceid=US:en"
-    out = list()
-    try:
-        resp = requests.get(
-            url,
-            timeout=6,
-            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"},
-        )
-        feed = feedparser.parse(resp.text if resp.ok else url)
-        for e in (feed.entries or list())[:max_items]:
-            raw_t = (e.get("title") or "").strip()
-            parts = raw_t.rsplit(" - ", 1)
-            title = parts[0].strip()
-            src = parts[1].strip() if len(parts) > 1 else "Market Wire"
-            if title:
-                out.append({
-                    "title": title,
-                    "summary": (e.get("summary") or title)[:240],
-                    "link": e.get("link") or "",
-                    "source": src,
-                    "category": "Economy",
-                })
-    except Exception:
-        pass
-    return out
-
-def _build_fred_bea_signals(slug: str) -> list:
-    from app.services.concept_trees import _pull_live_baselines
-    b = _pull_live_baselines()
-    signals = {
-        "rates-fed": [
-            {"title": f"FRED Policy Benchmark: SOFR holds at {b.get('SOFR', 4.35)}% keeping short-term funding tight", "link": "https://stlouisfed.org", "source": "FRED (Federal Reserve)"},
-            {"title": f"Treasury Curve Check: 10-Year Yield trades at {b.get('DGS10', 4.25)}% amid rate path repricing", "link": "https://stlouisfed.org", "source": "FRED / U.S. Treasury"},
-        ],
-        "inflation-cpi": [
-            {"title": f"BLS / FRED Inflation Tracker: Core Goods CPI year-over-year stands at {b.get('CORE_GOODS_CPI', 0.4)}%", "link": "https://stlouisfed.org", "source": "FRED / BLS"},
-            {"title": f"Shelter & Financing Pressure: 30-Year Mortgage at {b.get('MORTGAGE30US', 6.65)}% sustains housing cost stickiness", "link": "https://stlouisfed.org", "source": "FRED / Freddie Mac"},
-        ],
-        "credit-lending": [
-            {"title": f"FRED Credit Spread Monitor: Moody's Baa Corporate Spread at {round(b.get('BAA10Y', 1.65)*100)} bps over 10Y Treasury", "link": "https://stlouisfed.org", "source": "FRED (Federal Reserve)"},
-            {"title": f"Commercial Borrowing Cost: SOFR at {b.get('SOFR', 4.35)}% tightens floating-rate loan underwriting", "link": "https://stlouisfed.org", "source": "FRED (Federal Reserve)"},
-        ],
-        "housing": [
-            {"title": f"S&P CoreLogic Case-Shiller National Home Price Index prints {b.get('CS_INDEX', 325.0)}", "link": "https://stlouisfed.org", "source": "FRED / S&P Case-Shiller"},
-            {"title": f"Freddie Mac Primary Mortgage Survey: 30-Year Fixed Rate averages {b.get('MORTGAGE30US', 6.65)}%", "link": "https://stlouisfed.org", "source": "FRED / Freddie Mac"},
-        ],
-        "commercial-real-estate": [
-            {"title": f"CRE Refinancing Benchmark: SOFR at {b.get('SOFR', 4.35)}% plus {round(b.get('BAA10Y', 1.65)*100)} bps credit spread pressures retail & office cap rates", "link": "https://stlouisfed.org", "source": "FRED / CRE Monitor"},
-        ],
-        "retail-consumer": [
-            {"title": f"BEA Personal Consumption & Retail Pulse: Goods inflation at {b.get('CORE_GOODS_CPI', 0.4)}% shapes real household purchasing power", "link": "https://bea.gov", "source": "BEA / FRED"},
-            {"title": f"Retail Equity Benchmark (XRT) trades at ${b.get('XRT_PRICE', 79.5)} as stores balance lease pass-throughs", "link": "https://bea.gov", "source": "BEA / Market Data"},
-        ],
-        "construction-industrials": [
-            {"title": f"Financing & Input Benchmark: 10Y Yield at {b.get('DGS10', 4.25)}% and 30Y Mortgage at {b.get('MORTGAGE30US', 6.65)}% govern construction financing", "link": "https://stlouisfed.org", "source": "FRED / U.S. Census"},
-        ],
-        "bonds": [
-            {"title": f"U.S. Treasury 10-Year Constant Maturity Yield stands at {b.get('DGS10', 4.25)}% vs. SOFR {b.get('SOFR', 4.35)}%", "link": "https://stlouisfed.org", "source": "FRED / U.S. Treasury"},
-        ],
-    }
-    return signals.get(slug, list())
-
-def _fetch_topic_tickers(tickers: list) -> dict:
-    from yahooquery import Ticker
-    out = {}
-    try:
-        df = Ticker(tickers).history(period="1mo")
-        if hasattr(df, "empty") and not df.empty and "close" in df.columns:
-            for sym in tickers:
-                try:
-                    sub = df.loc[sym]["close"].dropna() if sym in df.index.get_level_values(0) else None
-                    if sub is not None and len(sub) >= 2:
-                        p0, p1 = float(sub.iloc[0]), float(sub.iloc[-1])
-                        chg = round(((p1 - p0) / p0) * 100, 1) if p0 else 0.0
-                        out[sym] = {"name": sym, "price": round(p1, 2), "change_pct": chg}
-                except Exception:
-                    pass
-    except Exception:
-        pass
-    return out
-
-@router.get("/analyze/{topic}")
-async def analyze_topic(topic: str, db: AsyncSession = Depends(get_db)):
-    try:
-        fetch_fn = rss_service["fetch_all_feeds"] if isinstance(rss_service, dict) else rss_service.fetch_all_feeds
-        all_articles = await fetch_fn()
-    except Exception:
-        all_articles = list()
-
-    slug = topic.strip().lower()
-    cfg = _TOPIC_MAP.get(slug, {"name": topic.capitalize(), "slug": slug, "cat": "Economy", "base": "economy", "tickers": ["SPY", "QQQ", "TLT", "GLD"], "q": slug, "kw": (slug,), "description": ""})
-    excluded = {"sports", "entertainment & books", "arts, indie & live"}
-    non_sports = [a for a in all_articles if (a.get("category") or "").lower() not in excluded]
-
-    kw_hits = [
-        a for a in non_sports
-        if any(k in ((a.get("title") or "") + " " + (a.get("summary") or "")).lower() for k in cfg["kw"])
-    ]
-    supp = await asyncio.to_thread(_fetch_topic_rss_supplement, cfg.get("q", cfg["name"]), 14)
-    macro_official = _build_fred_bea_signals(slug)
-
-    seen = set()
-    filtered = list()
-    for item in (macro_official + kw_hits + supp):
-        t = (item.get("title") or "").strip()
-        if t and t.lower() not in seen:
-            seen.add(t.lower())
-            filtered.append(item)
-    filtered = filtered[:20]
-
-    base_key = cfg["base"]
-    try:
-        market_data = market_data_service.get_historical_data(base_key)
-    except Exception:
-        market_data = {}
-
-    if len(filtered) < 10:
-        for item in non_sports:
-            t = (item.get("title") or "").strip()
-            if t and t.lower() not in seen:
-                seen.add(t.lower())
-                filtered.append(item)
-            if len(filtered) >= 14:
-                break
-    filtered = filtered[:20]
-
-    individual_stocks = await asyncio.to_thread(_fetch_topic_tickers, cfg.get("tickers", ["SPY", "QQQ", "TLT", "GLD"]))
-
-    try:
-        res = await asyncio.to_thread(
-            hypothesis_engine.analyze_topic,
-            filtered,
-            slug,
-            market_data,
-            individual_stocks,
-        )
-        if isinstance(res, dict):
-            if individual_stocks:
-                sorted_syms = sorted(individual_stocks.items(), key=lambda kv: kv[1].get("change_pct", 0), reverse=True)
-                g_list = list()
-                d_list = list()
-                for sym, info in sorted_syms:
-                    chg = float(info.get("change_pct", 0) or 0)
-                    price_str = f" at ${info['price']}" if info.get("price") else ""
-                    entry = {
-                        "ticker": sym,
-                        "formatted_pct": f"{chg:+.1f}%",
-                        "change_pct": chg,
-                        "catalyst": f"{cfg['name']} sector benchmark{price_str}",
-                    }
-                    if chg >= 0 and len(g_list) < 3:
-                        g_list.append(entry)
-                    elif chg < 0 and len(d_list) < 3:
-                        d_list.append(entry)
-                if not d_list and len(sorted_syms) >= 2:
-                    lag_sym, lag_info = sorted_syms[-1]
-                    lchg = float(lag_info.get("change_pct", 0) or 0)
-                    d_list.append({
-                        "ticker": lag_sym,
-                        "formatted_pct": f"{lchg:+.1f}%",
-                        "change_pct": lchg,
-                        "catalyst": f"Relative {cfg['name']} laggard & rate sensitivity",
-                    })
-                if not g_list and sorted_syms:
-                    top_sym, top_info = sorted_syms[0]
-                    tchg = float(top_info.get("change_pct", 0) or 0)
-                    g_list.append({
-                        "ticker": top_sym,
-                        "formatted_pct": f"{tchg:+.1f}%",
-                        "change_pct": tchg,
-                        "catalyst": f"Relative {cfg['name']} sector resilience",
-                    })
-                res["movers"] = {"gainers": g_list, "decliners": d_list}
-            prob = int(res.get("probability_positive") or res.get("bull_probability") or 50)
-            stance = "Bullish" if prob >= 62 else ("Upward Lean" if prob >= 54 else ("Downward Lean" if prob <= 46 else "Sideways"))
-            bull_arts = res.get("bullish_articles") or list()
-            bear_arts = res.get("bearish_articles") or list()
-            top_up = (bull_arts[0].get("title") if bull_arts else None) or f"Resilient {cfg['name']} sector earnings & inflows"
-            top_dn = (bear_arts[0].get("title") if bear_arts else None) or f"Rate & macro headwinds weighing on {cfg['name']}"
-            res["topic_display_name"] = cfg["name"]
-            res["topic_description"] = cfg.get("description", "")
-            res["compact_verdict"] = f"{cfg['name']} • {stance} ({prob}% Upward Lean) · {len(filtered)} signals"
-            res["lifting_driver"] = top_up[:95]
-            res["weighing_driver"] = top_dn[:95]
-            res["headline_verdict"] = res["compact_verdict"]
-            from app.services.telemetry_archive import log_hypothesis_snapshot
-            log_hypothesis_snapshot(slug, prob, len(filtered), res["lifting_driver"], res["weighing_driver"], res.get("movers"))
-        return res
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Hypothesis analysis failed: {str(e)}")
-
-def _topic_metric_badges() -> dict:
-    from app.services.concept_trees import _pull_live_baselines
-    b = _pull_live_baselines()
-    basis = round(b.get("SP500", 5950.0) * ((b.get("SOFR", 4.35) - 1.35) / 100.0) * (90.0 / 365.0), 2)
-    return {
-        "sp-500": f"{b.get('SP500', 5950):,.0f} pts",
-        "nasdaq": "Growth / Tech Index",
-        "index-futures": f"Basis {basis:+.2f} pts",
-        "tech": "AI & Semis Cap",
-        "economy": "GDP & Payrolls",
-        "rates-fed": f"SOFR {b.get('SOFR', 4.35)}%",
-        "inflation-cpi": f"Core Goods {b.get('CORE_GOODS_CPI', 0.4)}%",
-        "bonds": f"10Y UST {b.get('DGS10', 4.25)}%",
-        "credit-lending": f"Spread +{round(b.get('BAA10Y', 1.65)*100)} bps",
-        "housing": f"30Y Mtg {b.get('MORTGAGE30US', 6.65)}%",
-        "commercial-real-estate": f"REIT Yield {b.get('VNQ_YIELD', 4.1)}%",
-        "construction-industrials": "Industrial & Starts",
-        "retail-consumer": f"XRT ${b.get('XRT_PRICE', 79.5)}",
-        "commodities-energy": "Oil, Gold & Copper",
-        "currencies-fx": "USD / Global FX",
-        "world": "Global Macro & Trade",
-    }
-
-@router.get("/topics")
-async def get_available_topics():
-    badges = _topic_metric_badges()
-    return {
-        "topics": [
-            {
-                "name": t["name"],
-                "slug": t["slug"],
-                "description": t["description"],
-                "metric_badge": badges.get(t["slug"], ""),
-            }
-            for t in _HYPOTHESIS_TOPICS
-        ]
-    }
-
-
-import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict
 
 _TICKER_CACHE: dict = {"ts": 0.0, "ttl": 300, "data": None}
 _TICKER_LOCK = asyncio.Lock()
+
+VALID_SECTORS = {
+    "TECH", "TECHNOLOGY", "ECONOMY", "HOUSING", "NASDAQ",
+    "WORLD", "RATES & FED", "MARKETS", "HEALTHCARE", "FINANCIALS", "ENERGY"
+}
+
+
+def _safe_parse_dict(raw: Any) -> Dict[str, Any]:
+    """Safely decodes JSON strings and rejects non-dict values."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _format_ticker_stock(sym: str, raw_stock: Any, slug: str) -> Dict[str, Any]:
+    """Formats individual stock payload with Daily Change -> YTD Return fallback."""
+    stock_data = _safe_parse_dict(raw_stock)
+    if not stock_data:
+        return {}
+
+    daily_change = stock_data.get("daily_change_percent")
+    if daily_change is None:
+        daily_change = stock_data.get("change_pct")
+
+    ytd_return = stock_data.get("ytd_return_percent")
+    if ytd_return is None:
+        ytd_return = stock_data.get("ytd_return")
+
+    if daily_change is not None:
+        display_change = round(float(daily_change), 2)
+        change_label = "Daily Change"
+        badge = f"{display_change:+.1f}%"
+    elif ytd_return is not None:
+        display_change = round(float(ytd_return), 2)
+        change_label = "YTD Return"
+        badge = f"{display_change:+.1f}% YTD"
+    else:
+        display_change = 0.0
+        change_label = "Unavailable"
+        badge = "0.0%"
+
+    prob = max(22, min(84, int(52 + display_change * (4.0 if change_label == "Daily Change" else 0.4))))
+    name = stock_data.get("name") or stock_data.get("symbol") or sym
+
+    return {
+        "symbol": f"${sym}",
+        "slug": slug,
+        "metric_badge": badge,
+        "label": f"{name} ({badge})",
+        "change_value": display_change,
+        "change_label": change_label,
+        "is_positive": display_change > 0,
+        "prob": prob,
+        "stance": (
+            "Upward Lean"
+            if prob >= 55
+            else ("Downward Lean" if prob <= 45 else "Split")
+        ),
+    }
 
 
 def _build_ticker_items_sync() -> tuple[dict, bool]:
@@ -317,11 +80,7 @@ def _build_ticker_items_sync() -> tuple[dict, bool]:
             "slug": t["slug"],
             "metric_badge": mb,
             "label": f"{mb} — {t['description']}" if mb else t["description"],
-            "prob": (
-                58
-                if t["slug"] in {"sp-500", "nasdaq", "tech", "economy", "index-futures"}
-                else 52
-            ),
+            "prob": 58 if t["slug"] in {"sp-500", "nasdaq", "tech", "economy", "index-futures"} else 52,
             "stance": t["cat"],
         })
 
@@ -329,7 +88,8 @@ def _build_ticker_items_sync() -> tuple[dict, bool]:
 
     def _fetch_slug(slug: str):
         try:
-            return slug, (market_data_service.get_individual_stocks(slug) or {})
+            raw = market_data_service.get_individual_stocks(slug)
+            return slug, _safe_parse_dict(raw) if isinstance(raw, (dict, str)) else (raw if isinstance(raw, list) else {})
         except Exception:
             return slug, {}
 
@@ -337,27 +97,31 @@ def _build_ticker_items_sync() -> tuple[dict, bool]:
         results = list(pool.map(_fetch_slug, slugs))
 
     seen_syms: set[str] = set()
-    for slug, stocks in results:
-        for sym, info in list(stocks.items())[:2]:
-            if sym in seen_syms:
+    for slug, payload in results:
+        pairs = []
+        if isinstance(payload, dict):
+            inner = payload.get("stocks")
+            if isinstance(inner, list):
+                pairs = [(str(x.get("symbol") or x.get("ticker") or ""), x) for x in inner if isinstance(x, dict)]
+            elif isinstance(inner, dict):
+                pairs = list(inner.items())
+            else:
+                pairs = list(payload.items())
+        elif isinstance(payload, list):
+            pairs = [(str(x.get("symbol") or x.get("ticker") or ""), x) for x in payload if isinstance(x, dict)]
+
+        for sym, info in pairs:
+            clean_sym = str(sym).strip().upper()
+            if not clean_sym or clean_sym in VALID_SECTORS or clean_sym in seen_syms:
                 continue
-            seen_syms.add(sym)
-            chg = float(info.get("change_pct", 0) or 0)
-            prob = max(22, min(84, int(52 + chg * 4)))
-            items.append({
-                "symbol": f"${sym}",
-                "slug": slug,
-                "metric_badge": f"{chg:+.1f}%",
-                "label": f"{info.get('name', sym)} ({chg:+.1f}%)",
-                "prob": prob,
-                "stance": (
-                    "Upward Lean"
-                    if prob >= 55
-                    else ("Downward Lean" if prob <= 45 else "Split")
-                ),
-            })
+            formatted = _format_ticker_stock(clean_sym, info, slug)
+            if not formatted:
+                continue
+            seen_syms.add(clean_sym)
+            items.append(formatted)
 
     return {"items": items}, (len(seen_syms) > 0)
+
 
 
 @router.get("/ticker-stream")
@@ -376,6 +140,7 @@ async def get_hypothesis_ticker_stream():
         _TICKER_CACHE["ttl"] = 300 if has_stocks else 30
         _TICKER_CACHE["ts"] = time.time()
         return data
+
 
 
 @router.get("/fallacy-feed/{domain}")
