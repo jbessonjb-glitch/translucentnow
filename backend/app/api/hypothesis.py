@@ -284,7 +284,7 @@ def _topic_metric_badges() -> dict:
     }
 
 @router.get("/topics")
-async def get_available_topics():
+def get_available_topics():
     badges = _topic_metric_badges()
     return {
         "topics": [

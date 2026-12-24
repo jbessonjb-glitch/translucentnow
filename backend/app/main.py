@@ -109,7 +109,7 @@ async def _prewarm_caches():
             pass
         try:
             from app.api.finance import get_concept_trees
-            await get_concept_trees(rate_shock_bps=25, retailer_passthrough=0.60)
+            await asyncio.to_thread(get_concept_trees, rate_shock_bps=25, retailer_passthrough=0.60)
         except Exception:
             pass
     asyncio.create_task(_warm())
