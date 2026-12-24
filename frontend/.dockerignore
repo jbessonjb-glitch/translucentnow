@@ -1,9 +1,7 @@
-.git
-.env
-.env.*
-!.env.example
 node_modules
 .next
-out
-*.bak*
-.DS_Store
+.git
+.gitignore
+.env
+.env.*
+npm-debug.log*
