@@ -1082,9 +1082,9 @@ export default function AppPage() {
         )}
       </header>
 
-      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-16 flex-1">
+      <main className="w-full max-w-[1680px] mx-auto px-3.5 sm:px-6 lg:px-10 py-5 sm:py-7 pb-16 flex-1">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="mb-6 w-full justify-start overflow-x-auto flex-nowrap">
+          <TabsList className="mb-5 w-full justify-start overflow-x-auto flex-nowrap gap-1.5 bg-slate-100/90 p-1 rounded-full border border-slate-200/80">
             <TabsTrigger value="home" className="flex items-center gap-2"><Shield className="h-4 w-4"/> Home</TabsTrigger>
             <TabsTrigger value="news" className="flex items-center gap-2"><Globe className="h-4 w-4"/> Live News</TabsTrigger>
             <TabsTrigger value="analyzer" className="flex items-center gap-2"><Zap className="h-4 w-4"/> Bias Analyzer</TabsTrigger>
@@ -1118,7 +1118,12 @@ export default function AppPage() {
               </div>
             )}
             <EditorialHome
-              news={news}
+              news={(Array.isArray(news) ? news : [])
+                .filter((a: any) => !/(\bsign up\b|\bnewsletter\b|\bsubscribe now\b)/i.test(String(a?.title || "")))
+                .map((a: any) => ({
+                  ...a,
+                  title: String(a?.title || "").replace(/\s*https?:\/\/\S+/gi, "").trim(),
+                }))}
               isLoadingNews={isLoadingNews}
               onNavigateTab={(tab, cat) => {
                 if (cat) setSelectedCategory(cat);
