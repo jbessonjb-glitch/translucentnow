@@ -1,0 +1,142 @@
+================================================================================
+TRANSLUCENTNOW — PLATFORM ARCHITECTURE, FEATURES & OPERATIONS GUIDE
+================================================================================
+
+1. PLATFORM OVERVIEW & POSITIONING
+--------------------------------------------------------------------------------
+TranslucentNow is an institutional-grade media, market intelligence, and causal
+macroeconomic synthesis platform designed for active retail traders, financial
+content creators, wealth advisors (RIAs), and commercial real estate / retail
+operators. It bridges raw economic datasets and live news feeds with transparent,
+"Glass-Box" quantitative models and narrated, voiceover-ready briefings.
+
+2. TECH STACK & CONTAINER ARCHITECTURE
+--------------------------------------------------------------------------------
+- Frontend: Next.js 16 (App Router, React, TypeScript, Tailwind CSS, Chart.js)
+- Backend: FastAPI (Python 3.11, Pydantic v2 recursive schemas, SQLAlchemy Async)
+- Local ML / NLP Engine: Local open-weight inference via host runtime (port 11434)
+  with deterministic Python fallbacks for zero per-token API fees and low latency
+- Persistence & Caching:
+  * PostgreSQL / App DB: Isolated auth.users & users.profiles (persona in JSON settings)
+  * SQLite Telemetry Archive (/app/data/telemetry_archive.db): Anonymized daily
+    snapshots for 60-day longitudinal backtesting & CSV export
+
+3. CORE PRODUCT WORKSPACES & FEATURES
+--------------------------------------------------------------------------------
+A. Editorial Home Page (Yahoo / Bloomberg Portal Layout)
+   - Local Weather Bar (Open-Meteo live conditions + interactive 7-day forecast)
+   - Local Economy Pulse (auto-detected visitor metro vs. US National & peer cities)
+   - Multi-Topic Lead Story Carousel (1 top story across Economy, Tech, World,
+     Housing, Sports, and Arts, Indie & Live with auto-advance & category pills)
+   - 2x3 Secondary Headlines Grid + Deduplicated Categorized Swimlanes
+   - Right-Rail Market & Rate Pulse (S&P 500, SOFR, 30Y Mortgage, Core Goods CPI)
+   - 60-Second Audio & Visual Market Briefing (Web Speech synthesis + CC captions)
+   - Dedicated IAB / Sponsor & Short-Video Container Slots
+
+B. Live Aggregated News & Universal Predictive Search
+   - Multi-source RSS & wire aggregation across Tech, Economy, Housing, World,
+     Sports, and Arts, Indie & Live
+   - Real-time lexical verb-heat scoring & one-click "Audit Framing" handoff
+   - Predictive header search bar with instant article & ticker suggestions
+
+C. Bias Analyzer (/api/analyze/text & /api/analyze/url)
+   - Public + authenticated NLP and LLM framing audit for pasted text or URLs
+   - Outputs Bias Risk Score (0-100), risk tier, loaded verb detection, and
+     objective counter-framing analysis
+
+D. TranslucentNow Hypothesis (/api/hypothesis/*)
+   - 16 Institutional Domains:
+     1. S&P 500 (sp-500)                 9. Credit & Lending (credit-lending)
+     2. Nasdaq (nasdaq)                 10. Housing (housing)
+     3. Index Futures (index-futures)   11. Commercial Real Estate (commercial-real-estate)
+     4. Tech (tech)                     12. Construction & Industrials (construction-industrials)
+     5. Economy (economy)               13. Retail & Consumer (retail-consumer)
+     6. Rates & Fed (rates-fed)         14. Commodities & Energy (commodities-energy)
+     7. Inflation & CPI (inflation-cpi) 15. Currencies & FX (currencies-fx)
+     8. Bonds & Fixed Income (bonds)    16. World (world)
+   - Scans 14-20+ live articles + official FRED/BEA releases per topic
+   - Topic-specific $TICKER gainers/decliners, probability gauge, and punchy
+     "Lifting it / Weighing on it" micro-line drivers
+   - Bottom Marquee Ticker (/api/hypothesis/ticker-stream) with live metric badges
+
+E. Metric Explorer & Causal Concept Web (/api/finance/*)
+   - Historical Macro Cycle Explorer with Dynamic Cycle Window Audit (e.g.,
+     2007-2010 Financial Crisis vs. Today across 30Y Mortgage, Unemployment,
+     S&P Case-Shiller Home Index, and Real Disposable Income)
+   - Recursive Pydantic Concept Taxonomy Web (lag_months & pass_through_rate):
+     * Tree 1: Commercial Real Estate Debt -> NNN Leases -> Retailer Margins ->
+       3-Month Core Goods CPI & Checkout Inflation
+     * Tree 2: Index Ecosystem (Spot Market Index <-> Index Futures Cost of Carry)
+   - Interactive Fed Rate Shock (+25/+50/+75 bps) & Retailer Pass-Through Sliders
+   - 4-Part Voiceover-Ready Analyst Script (Hook, Upstream Catalyst, Transmission
+     Mechanism, Downstream Trade/Risk) + Plain-English Household Synthesis
+
+F. Metro vs. National & Peer City Comparison (/api/finance/metro-compare)
+   - Compares Denver, Miami, Atlanta, San Francisco, New York, Chicago, Dallas,
+     and Seattle against US National or peer cities across Case-Shiller Home
+     Prices, BLS Metro Unemployment, and BEA Per-Capita Personal Income
+   - Interactive "How This Works / See Example" walkthrough guide
+
+G. Sports Intelligence (/api/sports/*)
+   - Covers 10 leagues (NFL, NBA, MLB, NHL, WNBA, MLS, EPL, NCAAF, NCAAB, PGA)
+   - Live team trajectories, sport-specific stats, Media Buzz (-5 to +5), injury
+     reports, and Glass-Box ML next-game projections
+
+4. DATA SOURCES & ATTRIBUTION
+--------------------------------------------------------------------------------
+- Federal Reserve Economic Data (FRED): SOFR, DGS10, BAA10Y, MORTGAGE30US,
+  CSUSHPINSA, UNRATE, DSPIC96, CUSR0000SACL1E, regional MSA series
+- U.S. Bureau of Economic Analysis (BEA): Personal Income, PCE, Metro PCPI
+- U.S. Bureau of Labor Statistics (BLS): CPI & Metropolitan Unemployment
+- U.S. Census Bureau & Freddie Mac: Housing starts & Primary Mortgage Survey
+- Market & Sports Feeds: Yahoo Finance / YahooQuery, ESPN Scoreboards & News,
+  Open-Meteo Weather API, and curated editorial RSS wires
+
+5. 60-DAY HISTORICAL ARCHIVE & CSV EXPORT
+--------------------------------------------------------------------------------
+Daily deduplicated snapshots are saved to /app/data/telemetry_archive.db:
+- Macro & Rate Forecasts CSV:
+  GET http://localhost:8000/api/finance/archive-export?dataset=macro
+- Hypothesis Topic Signals CSV:
+  GET http://localhost:8000/api/finance/archive-export?dataset=hypothesis
+
+6. OPERATIONS & DOCKER COMMANDS
+--------------------------------------------------------------------------------
+- Start all services:        docker compose up -d
+- Restart backend only:      docker compose restart backend
+- View backend logs:         docker compose logs --tail=50 backend
+- Rebuild frontend:          docker compose up -d --build frontend
+================================================================================
+
+================================================================================
+7. ELEVATOR PITCHES & LAUNCH MESSAGING
+================================================================================
+- Core Tagline: "Know and see the raw data."
+
+- 30-Second Master Pitch:
+  TranslucentNow is a market and media intelligence platform built on one promise:
+  "Know and see the raw data." Every day, investors, business operators, and
+  everyday readers are buried under noisy headlines that hide the underlying math.
+  TranslucentNow connects real-time market indices, index futures, and official
+  Federal Reserve, BEA, and BLS datasets directly to plain-English causal models—
+  showing you in 60 seconds how an upstream move in interest rates or commercial
+  real estate ripples through to retail margins, housing, and consumer prices,
+  alongside transparent NLP bias audits and 10,000-run Monte Carlo probabilities.
+
+- 15-Second Hook (Social Bio / Investor Intro):
+  "TranslucentNow helps you know and see the raw data behind every market headline.
+  We turn real-time indices, Federal Reserve releases, and 10,000-run Monte Carlo
+  simulations into clear causal maps and 60-second market briefings—without hiding
+  the math."
+
+- For Active Traders & Finance Creators:
+  "Instead of spending hours pulling FRED charts, checking index futures carry
+  spreads, and hunting for the macro hook, TranslucentNow gives you a live
+  pre-market briefing, visual rate-transmission trees, and voiceover-ready
+  analysis in one screen."
+
+- For Advisors, Operators & Everyday Readers:
+  "We don't tell you what to think—we show you the raw signal. Whether you're
+  comparing local Denver housing and income against the national average or
+  checking the framing behind a breaking story, TranslucentNow puts
+  institutional-grade clarity in plain English."

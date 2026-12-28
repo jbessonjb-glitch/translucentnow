@@ -1,0 +1,14 @@
+bcrypt==5.1.0
+cffi==2.0.0
+cryptography==51.0.1
+dnspython==2.7.0
+ecdsa==0.19.2
+email-validator==2.3.0
+idna==3.20
+passlib==1.9.6
+pyasn1==0.6.5
+pycparser==2.23
+python-jose==3.5.0
+rsa==4.9.1
+six==1.17.0
+typing_extensions==4.16.0
