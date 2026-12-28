@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     IP_GEO_BASE_URL: str = "http://ip-api.com/json"
     fred_api_key: str = ""
     ollama_host: str = "http://" + "host.docker.internal" + ":11434"
+    guardian_api_key: str = ""
     massive_api_key: str = "0V_Yj2KPxOnBS63dijQ5524uudKl00BE"
    
     

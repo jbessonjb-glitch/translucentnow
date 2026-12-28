@@ -157,6 +157,78 @@ from app.core.config import get_settings
 
 
 
+
+GUARDIAN_API_KEY = os.getenv("GUARDIAN_API_KEY") or getattr(get_settings(), "guardian_api_key", "")
+
+async def _fetch_guardian_business_news(limit: int = 18) -> List[Dict]:
+    """Fetch US Business, Markets & Housing coverage from The Guardian Open Platform API."""
+    api_key = (os.getenv("GUARDIAN_API_KEY") or GUARDIAN_API_KEY or "").strip()
+    if not api_key:
+        return []
+
+    url = _u("https://guardianapis.com", "search")
+    params = {
+        "section": "business",
+        "q": "US economy OR Federal Reserve OR Wall Street OR housing OR inflation OR markets",
+        "show-fields": "trailText",
+        "order-by": "newest",
+        "page-size": limit,
+        "api-key": api_key,
+    }
+
+    out: List[Dict] = []
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(url, params=params)
+            resp.raise_for_status()
+            data = resp.json()
+
+        for item in (data.get("response") or {}).get("results", []):
+            title = re.sub(r"\s*https?://\S+", "", (item.get("webTitle") or "")).strip()
+            if not title:
+                continue
+            if re.search(
+                r"(\bsign up\b|\bnewsletter\b|\bsubscribe now\b|\bsubscribe to\b|\bget our daily\b|\bjoin our mailing list\b)",
+                title,
+                re.I,
+            ):
+                continue
+
+            fields = item.get("fields") or {}
+            summary = re.sub(r"<[^>]+>", "", fields.get("trailText") or "").strip()[:240]
+            cat = (
+                "Housing"
+                if re.search(r"\b(housing|home|homes|mortgage|rent|rental|real estate|property)\b", f"{title} {summary}", re.I)
+                else "Economy"
+            )
+            analysis = _analyze_article(f"{title} {summary}")
+
+            out.append({
+                "title": title,
+                "summary": summary,
+                "link": item.get("webUrl", ""),
+                "source": "The Guardian (US Business)",
+                "published_at": item.get("webPublicationDate"),
+                "feed_provider": "Guardian Open Platform API",
+                "category": cat,
+                "bias_score": analysis["bias_score"],
+                "risk_level": analysis["risk_level"],
+                "sentiment": analysis["sentiment"],
+                "impact_direction": analysis.get("impact_direction", "SPLIT"),
+                "sentiment_reasoning": "",
+                "tailwind": analysis.get("tailwind"),
+                "headwind": analysis.get("headwind"),
+                "macro_themes": analysis["macro_themes"],
+                "detected_sector": analysis.get("detected_sector"),
+                "linked_metrics": analysis.get("linked_metrics", []),
+                "top_verb": analysis.get("top_verb"),
+                "verb_heat": analysis.get("verb_heat", "MEASURED"),
+            })
+    except Exception as e:
+        print(f"⚠️ GUARDIAN API NOTICE: {e}")
+
+    return out
+
 MASSIVE_API_KEY = os.getenv("MASSIVE_API_KEY") or get_settings().massive_api_key
 
 async def _fetch_massive_news(limit: int = 15) -> List[Dict]:
@@ -276,6 +348,11 @@ async def _build_full_feed() -> List[Dict]:
         ]
         if interleaved:
             by_category.append(interleaved)
+
+    # Pull Guardian US Business & Massive API articles and weave into round-robin mix
+    guardian_articles = await _fetch_guardian_business_news(limit=18)
+    if guardian_articles:
+        by_category.insert(0, guardian_articles)
 
     # Pull Massive API articles and weave them into the round-robin mix
     massive_articles = await _fetch_massive_news(limit=15)
