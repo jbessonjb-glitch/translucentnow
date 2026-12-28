@@ -320,6 +320,19 @@ def _safe_parse_dict(raw: _Any) -> _Dict[str, _Any]:
             return {}
     return raw if isinstance(raw, dict) else {}
 
+def _to_float_or_none(v: _Any):
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str):
+        cleaned = v.strip().replace("%", "").replace("+", "").replace(",", "")
+        try:
+            return float(cleaned)
+        except ValueError:
+            return None
+    return None
+
 def _format_ticker_stock(sym: str, raw_stock: _Any, slug: str) -> _Dict[str, _Any]:
     stock_data = _safe_parse_dict(raw_stock)
     if not stock_data:
@@ -332,11 +345,13 @@ def _format_ticker_stock(sym: str, raw_stock: _Any, slug: str) -> _Dict[str, _An
         ytd = stock_data.get("ytd_return")
 
     if daily is not None:
-        val = round(float(daily), 2)
+        d_num = _to_float_or_none(daily)
+        val = round(d_num, 2) if d_num is not None else 0.0
         lbl = "Daily Change"
         badge = f"{val:+.1f}%"
     elif ytd is not None:
-        val = round(float(ytd), 2)
+        y_num = _to_float_or_none(ytd)
+        val = round(y_num, 2) if y_num is not None else 0.0
         lbl = "YTD Return"
         badge = f"{val:+.1f}% YTD"
     else:
