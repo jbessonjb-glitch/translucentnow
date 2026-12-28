@@ -22,7 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Shield, Zap, Globe, ExternalLink, LogIn, Upload, Filter, TrendingUp } from "lucide-react";
+import { Shield, Zap, Globe, ExternalLink, LogIn, Search, Sparkles, User, Upload, Filter, TrendingUp } from "lucide-react";
 import BiasWalkthrough from "./BiasWalkthrough";
 import LoginModal from "./components/LoginModal";
 import RiskLights from "./RiskLights";
@@ -578,6 +578,9 @@ export default function AppPage() {
   const [open, setOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isAskOpen, setIsAskOpen] = useState(false);
+  const [askCredits, setAskCredits] = useState(15);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
 
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -861,101 +864,150 @@ export default function AppPage() {
         }} 
       />
       
-      <AskDataDrawer />
+            <AskDataDrawer
+        isOpen={isAskOpen}
+        onClose={() => setIsAskOpen(false)}
+        prefillQuery={searchQuery}
+        onCreditsUpdate={setAskCredits}
+      />
       <HypothesisTicker token={token} position="bottom" onSelectTopic={() => setActiveTab("hypothesis")} />
-      <header className="border-b bg-white px-6 py-4 flex justify-between items-center sticky top-0 z-50">
-        <div className="flex items-center gap-2.5">
-          <button type="button" onClick={() => setActiveTab("home")} className="focus:outline-none">
-            <TranslucentLogo size={34} showWordmark={true} />
-          </button>
-          {role && <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full capitalize">{role}</span>}
-        </div>
-        <div className="flex items-center gap-2 flex-1 max-w-xl mx-4">
-          <form onSubmit={handleGlobalSearch} className="relative w-full">
-            <Input
-              type="search"
-              value={searchQuery}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-              onChange={(e) => { setSearchQuery(e.target.value); setSearchFocused(true); }}
-              placeholder="Search NFL, NBA, NVDA, Housing, or paste URL..."
-              className="h-9 pr-8 text-xs bg-slate-50 focus:bg-white"
-            />
-            {searchFocused && qNorm.length > 0 && (
-              <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-xs">
-                {matchedEntities.length > 0 && (
-                  <div className="p-1.5 border-b border-slate-100">
-                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Sports, Markets &amp; Topics</div>
-                    {matchedEntities.map((ent: any, idx: number) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onMouseDown={() => {
-                          if (ent.league) setSportsTargetLeague(ent.league);
-                          setActiveTab(ent.tab);
-                          if (ent.cat) { setSelectedCategory(ent.cat); setSearchQuery(""); }
-                          setSearchFocused(false);
-                        }}
-                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-blue-50 flex items-center justify-between gap-2"
-                      >
-                        <span className="font-semibold text-slate-800 truncate">{ent.label}</span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">{ent.badge}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+      <header className="border-b bg-white/95 backdrop-blur-xs px-3.5 sm:px-6 py-2.5 sm:py-3.5 sticky top-0 z-50 space-y-2.5 md:space-y-0">
+        <div className="flex justify-between items-center gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button type="button" onClick={() => setActiveTab("home")} className="focus:outline-none truncate">
+              <TranslucentLogo size={32} showWordmark={true} />
+            </button>
+            {role && <span className="hidden sm:inline-block px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full capitalize shrink-0">{role}</span>}
+          </div>
 
-                {matchedHeadlines.length > 0 && (
-                  <div className="p-1.5 border-b border-slate-100">
-                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Live News Matches ({filteredNews.length})</div>
-                    {matchedHeadlines.map((art: any, idx: number) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onMouseDown={() => { setActiveTab("news"); setSearchFocused(false); }}
-                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-50 block"
-                      >
-                        <span className="font-medium text-slate-900 line-clamp-1 block">{art.title}</span>
-                        <span className="text-[10px] text-slate-500">{art.source} • {art.category}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+          <div className="hidden md:flex items-center gap-2 flex-1 max-w-lg mx-4">
+            <form onSubmit={handleGlobalSearch} className="relative w-full">
+              <Input
+                type="text"
+                inputMode="search"
+                value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                onChange={(e) => { setSearchQuery(e.target.value); setSearchFocused(true); }}
+                placeholder="Search NFL, NBA, NVDA, Housing, or paste URL..."
+                className="h-9 pr-8 text-xs rounded-full bg-slate-50 focus:bg-white"
+              />
+              {searchFocused && qNorm.length > 0 && (
+                <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-xs">
+                  {matchedEntities.length > 0 && (
+                    <div className="p-1.5 border-b border-slate-100">
+                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Sports, Markets &amp; Topics</div>
+                      {matchedEntities.map((ent: any, idx: number) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onMouseDown={() => {
+                            if (ent.league) setSportsTargetLeague(ent.league);
+                            setActiveTab(ent.tab);
+                            if (ent.cat) { setSelectedCategory(ent.cat); setSearchQuery(""); }
+                            setSearchFocused(false);
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-blue-50 flex items-center justify-between gap-2"
+                        >
+                          <span className="font-semibold text-slate-800 truncate">{ent.label}</span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">{ent.badge}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
-                <div className="p-1.5 bg-slate-50/80">
-                  <button
-                    type="button"
-                    onMouseDown={() => { setText(searchQuery.trim()); setActiveTab("analyzer"); setSearchFocused(false); }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-50 text-purple-800 font-semibold flex items-center justify-between"
-                  >
-                    <span className="truncate">⚡ Run ML Bias &amp; Fact Audit on &ldquo;{searchQuery.trim()}&rdquo;</span>
-                    <span className="text-[10px] font-bold shrink-0">ML Engine →</span>
-                  </button>
+                  {matchedHeadlines.length > 0 && (
+                    <div className="p-1.5 border-b border-slate-100">
+                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Live News Matches ({filteredNews.length})</div>
+                      {matchedHeadlines.map((art: any, idx: number) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onMouseDown={() => { setActiveTab("news"); setSearchFocused(false); }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-50 block"
+                        >
+                          <span className="font-medium text-slate-900 line-clamp-1 block">{art.title}</span>
+                          <span className="text-[10px] text-slate-500">{art.source} • {art.category}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="p-1.5 bg-slate-50/80">
+                    <button
+                      type="button"
+                      onMouseDown={() => { setText(searchQuery.trim()); setActiveTab("analyzer"); setSearchFocused(false); }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-50 text-purple-800 font-semibold flex items-center justify-between"
+                    >
+                      <span className="truncate">⚡ Run ML Bias &amp; Fact Audit on &ldquo;{searchQuery.trim()}&rdquo;</span>
+                      <span className="text-[10px] font-bold shrink-0">ML Engine →</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-            {searchQuery && (
+              )}
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                  aria-label="Clear search"
+                >
+                  ×
+                </button>
+              )}
+            </form>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSearchOpen((v) => !v);
+                setSearchFocused(true);
+              }}
+              aria-label="Toggle search"
+              title="Search"
+              className="md:hidden h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 inline-flex items-center justify-center transition"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAskOpen(true)}
+              aria-label="Ask TranslucentNow AI"
+              title={`Ask TranslucentNow AI (${askCredits} credits left)`}
+              className="relative h-9 w-9 rounded-full bg-gradient-to-br from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white shadow-xs ring-2 ring-blue-100 inline-flex items-center justify-center transition"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span className="absolute -bottom-1 -right-1 px-1 min-w-[16px] h-4 rounded-full bg-slate-900 text-sky-300 font-mono text-[9px] font-bold flex items-center justify-center border border-white">
+                {askCredits}
+              </span>
+            </button>
+
+            {token ? (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
-                aria-label="Clear search"
+                onClick={handleLogout}
+                title="Sign Out"
+                aria-label="Sign Out"
+                className="h-9 w-9 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold inline-flex items-center justify-center transition"
               >
-                ×
+                {(role || "U").slice(0, 1).toUpperCase()}
               </button>
-            )}
-          </form>
-        </div>
-        <div className="flex items-center gap-2">
-          {token ? (
-            <>
-              <Button variant="ghost" size="sm" onClick={() => setIsAboutOpen(true)}>About</Button>
-              <Button variant="outline" size="sm" onClick={handleLogout}><LogIn className="h-4 w-4 mr-2 rotate-180" /> Logout</Button>
-            </>
-          ) : (
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild><Button size="sm"><LogIn className="h-4 w-4 mr-2" /> Login / Register</Button></DialogTrigger>
-              <DialogContent>
+            ) : (
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <button
+                    type="button"
+                    title="Sign In / Register"
+                    aria-label="Sign In"
+                    className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 inline-flex items-center justify-center transition"
+                  >
+                    <User className="h-4 w-4" />
+                  </button>
+                </DialogTrigger>
+                <DialogContent>
                 <DialogHeader><DialogTitle>{isLogin ? "Login to TranslucentNow" : "Create an Account"}</DialogTitle></DialogHeader>
                 <form onSubmit={handleAuth} className="space-y-4 mt-4">
                   <Input type="email" placeholder="Email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} required />
@@ -973,9 +1025,61 @@ export default function AppPage() {
                   </p>
                 </form>
               </DialogContent>
-            </Dialog>
-          )}
+              </Dialog>
+            )}
+          </div>
         </div>
+
+        {mobileSearchOpen && (
+          <div className="md:hidden space-y-1.5">
+            <form onSubmit={handleGlobalSearch} className="relative w-full">
+              <Input
+                type="text"
+                inputMode="search"
+                autoFocus
+                value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                onChange={(e) => { setSearchQuery(e.target.value); setSearchFocused(true); }}
+                placeholder="Search tickers, Denver housing, NFL, or paste URL..."
+                className="h-9 pr-8 text-base rounded-full bg-slate-100/90 border-slate-200 focus:bg-white"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setMobileSearchOpen(false);
+                }}
+                aria-label="Close mobile search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 text-sm font-bold"
+              >
+                ×
+              </button>
+            </form>
+
+            <div className="flex flex-wrap gap-1.5 pb-1">
+              {[
+                { label: "30Y MTG", query: "Housing" },
+                { label: "SOFR", query: "Rates & Fed" },
+                { label: "$NVDA", query: "NVDA" },
+                { label: "Denver", query: "Denver" },
+                { label: "NFL", query: "NFL" },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(chip.query);
+                    setSearchFocused(true);
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200/80 text-[11px] font-semibold whitespace-nowrap shrink-0"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-16 flex-1">

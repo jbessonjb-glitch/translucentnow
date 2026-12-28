@@ -64,7 +64,7 @@ export function TranslucentLogo({
           </span>
           {showTagline && (
             <span className="text-[11px] font-semibold tracking-wide text-sky-700 mt-0.5">
-              Less noise. Better data. Total clarity.
+              Real Data Real News!
             </span>
           )}
         </div>
