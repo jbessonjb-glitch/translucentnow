@@ -1,13 +1,19 @@
 "use client";
 
-import { useState } from 'react';
+import React, { useState, FormEvent } from 'react';
+
+interface AgentResponse {
+  text: string;
+  thoughts: string[];
+  ui_components: { type: string; ticker?: string }[];
+}
 
 export default function AgentChat() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [response, setResponse] = useState<any>(null);
+  const [response, setResponse] = useState<AgentResponse | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
 
@@ -15,6 +21,7 @@ export default function AgentChat() {
     setResponse(null);
     
     try {
+      // Note: You will need to create this API route in the next step
       const res = await fetch('/api/assistant/agent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -52,7 +59,7 @@ export default function AgentChat() {
       </form>
 
       {response && (
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="space-y-4">
           {response.thoughts && response.thoughts.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {response.thoughts.map((thought: string, i: number) => (
