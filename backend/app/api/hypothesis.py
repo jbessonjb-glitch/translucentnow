@@ -400,8 +400,7 @@ def _build_ticker_items_sync() -> tuple[dict, bool]:
         except Exception:
             return slug, {}
 
-    with _TPE(max_workers=5) as pool:
-        results = list(pool.map(_fetch_slug, slugs))
+    results = [_fetch_slug(s) for s in slugs]
 
     seen_syms: set[str] = set()
     for slug, payload in results:
@@ -434,7 +433,24 @@ async def get_hypothesis_ticker_stream():
         if _TICKER_CACHE["data"] and (now - _TICKER_CACHE["ts"]) < _TICKER_CACHE["ttl"]:
             return _TICKER_CACHE["data"]
 
-        data, has_stocks = await asyncio.to_thread(_build_ticker_items_sync)
+        try:
+            data, has_stocks = await asyncio.wait_for(asyncio.to_thread(_build_ticker_items_sync), timeout=8.0)
+        except Exception as _err:
+            print(f"[Ticker Stream Fallback]: {_err}")
+            data = {
+                "items": [
+                    {
+                        "symbol": t["name"].upper(),
+                        "slug": t["slug"],
+                        "metric_badge": "",
+                        "label": t["description"],
+                        "prob": 58 if t["slug"] in {"sp-500", "nasdaq", "tech", "economy", "index-futures"} else 52,
+                        "stance": t["cat"],
+                    }
+                    for t in _HYPOTHESIS_TOPICS
+                ]
+            }
+            has_stocks = False
         _TICKER_CACHE["data"] = data
         _TICKER_CACHE["ttl"] = 300 if has_stocks else 30
         _TICKER_CACHE["ts"] = _time.time()

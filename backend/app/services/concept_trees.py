@@ -1,8 +1,10 @@
 import os, time
 from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field
-from yahooquery import Ticker
-from ollama import Client
+try:
+    from ollama import Client
+except ImportError:
+    Client = None  # type: ignore
 from app.core.config import get_settings
 
 class ConceptNode(BaseModel):
@@ -39,40 +41,64 @@ def _pull_live_baselines() -> Dict[str, float]:
         "VNQ_YIELD": 4.1,
         "XRT_PRICE": 79.5,
     }
+    from concurrent.futures import ThreadPoolExecutor as _TPE, TimeoutError as _TE
     api_key = os.getenv("FRED_API_KEY", "")
-    if api_key and api_key != "your_fred_key_here":
-        try:
-            from fredapi import Fred
-            fred = Fred(api_key=api_key)
-            for k, sid in [
-                ("SOFR", "SOFR"),
-                ("DGS10", "DGS10"),
-                ("BAA10Y", "BAA10Y"),
-                ("MORTGAGE30US", "MORTGAGE30US"),
-                ("CS_INDEX", "CSUSHPINSA"),
-            ]:
-                try:
-                    s = fred.get_series(sid, observation_start="2024-01-01").dropna()
-                    if len(s) > 0:
-                        vals[k] = round(float(s.iloc[-1]), 2)
-                except Exception:
-                    pass
+
+    def _fetch_fred_all():
+        out = {}
+        if not api_key or api_key == "your_fred_key_here":
+            return out
+        from fredapi import Fred
+        fred = Fred(api_key=api_key)
+        for k, sid in [
+            ("SOFR", "SOFR"),
+            ("DGS10", "DGS10"),
+            ("BAA10Y", "BAA10Y"),
+            ("MORTGAGE30US", "MORTGAGE30US"),
+            ("CS_INDEX", "CSUSHPINSA"),
+        ]:
             try:
-                cg = fred.get_series("CUSR0000SACL1E", observation_start="2023-01-01").dropna()
-                if len(cg) >= 13:
-                    vals["CORE_GOODS_CPI"] = round(((float(cg.iloc[-1]) / float(cg.iloc[-13])) - 1.0) * 100, 2)
+                s = fred.get_series(sid, observation_start="2024-01-01").dropna()
+                if len(s) > 0:
+                    out[k] = round(float(s.iloc[-1]), 2)
             except Exception:
                 pass
-        except Exception:
-            pass
-
-    for k, sym in [("SP500", "^GSPC"), ("ES_FUT", "ES=F"), ("XRT_PRICE", "XRT")]:
         try:
-            df = Ticker(sym).history(period="5d")
-            if hasattr(df, "empty") and not df.empty and "close" in df.columns:
-                vals[k] = round(float(df["close"].dropna().iloc[-1]), 2)
+            cg = fred.get_series("CUSR0000SACL1E", observation_start="2023-01-01").dropna()
+            if len(cg) >= 13:
+                out["CORE_GOODS_CPI"] = round(((float(cg.iloc[-1]) / float(cg.iloc[-13])) - 1.0) * 100, 2)
         except Exception:
             pass
+        return out
+
+    def _fetch_yahoo_batch():
+        out = {}
+        try:
+            from yahooquery import Ticker
+            df = Ticker(["^GSPC", "ES=F", "XRT"], asynchronous=False).history(period="5d")
+            if hasattr(df, "empty") and not df.empty and "close" in df.columns:
+                lvl0 = df.index.get_level_values(0)
+                for k, sym in [("SP500", "^GSPC"), ("ES_FUT", "ES=F"), ("XRT_PRICE", "XRT")]:
+                    if sym in lvl0:
+                        sub = df.loc[sym]["close"].dropna()
+                        if len(sub) > 0:
+                            out[k] = round(float(sub.iloc[-1]), 2)
+        except Exception:
+            pass
+        return out
+
+    pool = _TPE(max_workers=2)
+    f_fred = pool.submit(_fetch_fred_all)
+    f_yq = pool.submit(_fetch_yahoo_batch)
+    try:
+        vals.update(f_fred.result(timeout=4.0))
+    except Exception:
+        pass
+    try:
+        vals.update(f_yq.result(timeout=3.5))
+    except Exception:
+        pass
+    pool.shutdown(wait=False)
 
     _TREE_CACHE[ck] = (time.time(), vals)
     return vals
