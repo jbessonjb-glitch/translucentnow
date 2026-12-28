@@ -102,7 +102,10 @@ async def get_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: floa
     _ce = _CONCEPT_TREES_CACHE.get(_ck)
     if _ce and (_time.time() - _ce[0] < 600):
         return _ce[1]
-    return build_concept_trees(rate_shock_bps=rate_shock_bps, retailer_passthrough=retailer_passthrough)
+    import asyncio as _asyncio
+    _res = await _asyncio.to_thread(build_concept_trees, rate_shock_bps=rate_shock_bps, retailer_passthrough=retailer_passthrough)
+    _CONCEPT_TREES_CACHE[_ck] = (_time.time(), _res)
+    return _res
 
 
 from app.services.metro_service import compare_metros
