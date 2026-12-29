@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Mail, ArrowUpRight } from "lucide-react";
+import { CheckCircle2, ArrowUpRight } from "lucide-react";
 import { MarketingPageHeader } from "../components/MarketingPageHeader";
 
 export default function AdvertisePage() {
@@ -61,36 +61,40 @@ export default function AdvertisePage() {
       />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-14 flex-1 w-full">
-        {/* Sponsorship Tiers */}
         <section id="sponsorship-tiers" className="space-y-6">
           <div className="space-y-1.5">
             <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-blue-600">
               Institutional Sponsorship Placements
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Brand-Safe Formats Built Around Raw Data
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {tiers.map((t) => (
-              <div key={t.num} className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="font-mono text-xs font-bold text-slate-400">{t.num}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-100 text-blue-700 font-mono text-[10px] font-bold">
-                    {t.badge}
-                  </span>
+              <div
+                key={t.num}
+                className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs flex flex-col justify-between space-y-6"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="font-mono text-xs font-bold text-slate-400">{t.num}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-100 text-blue-700 font-mono text-[10px] font-bold">
+                      {t.badge}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 mb-1.5">{t.name}</h3>
+                  <p className="text-xs text-slate-600 mb-3">{t.desc}</p>
+                  <ul className="space-y-1.5 mb-4">
+                    {t.bullets.map((b, i) => (
+                      <li key={i} className="flex items-start gap-1.5 text-xs text-slate-700">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 mb-1.5">{t.name}</h3>
-                <p className="text-xs text-slate-600 mb-3 flex-1">{t.desc}</p>
-                <ul className="space-y-1.5 mb-4">
-                  {t.bullets.map((b, i) => (
-                    <li key={i} className="flex items-start gap-1.5 text-xs text-slate-700">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
                 <button
                   type="button"
                   onClick={() => {
@@ -107,7 +111,6 @@ export default function AdvertisePage() {
           </div>
         </section>
 
-        {/* Media Kit Inquiry Form */}
         <section id="request-kit" className="rounded-2xl bg-slate-900 text-white p-6 sm:p-8 space-y-5">
           <div className="space-y-1.5">
             <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-sky-400">
@@ -168,7 +171,7 @@ export default function AdvertisePage() {
       <footer className="border-t border-slate-200 py-6 text-center text-[11px] text-slate-500">
         <p className="mb-1.5">© 2026 Seven Pelican LLC. All rights reserved.</p>
         <Link href="/" className="text-blue-600 hover:text-blue-800 font-semibold inline-flex items-center gap-1">
-          ← Back to TranslucentNow Live Terminal
+          • Back to TranslucentNow Live Dashboard
         </Link>
       </footer>
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { ShieldCheck, FileText, Lock, X } from "lucide-react";
 import { AdvertiseMediaKitModal } from "./HousePromoCard";
@@ -165,9 +166,9 @@ export function SiteFooter({
             </>
           )}
           <span className="text-slate-300">•</span>
-          <button type="button" onClick={() => setShowAdvertise(true)} className="hover:text-blue-600 transition">
+          <Link href="/advertise" className="hover:text-blue-600 transition">
             Advertise
-          </button>
+          </Link>
           <span className="text-slate-300">•</span>
           <button type="button" onClick={() => setLegalDoc("terms")} className="hover:text-blue-600 transition">
             Terms of Use

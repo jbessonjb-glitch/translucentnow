@@ -1,5 +1,5 @@
 "use client";
-import React from "react"; 
+import React from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Activity, MapPin, Scale, User } from "lucide-react";
 import { TranslucentLogo } from "./TranslucentLogo";
@@ -37,7 +37,6 @@ export function MarketingPageHeader({ onRequestKit }: MarketingHeaderProps) {
     <header className="relative overflow-hidden bg-[#0B1120] text-slate-100 border-b border-slate-800">
       <div className="pointer-events-none absolute -top-24 left-1/3 h-80 w-[640px] rounded-full bg-blue-600/15 blur-3xl" />
 
-      {/* Top Navigation Bar */}
       <nav className="relative border-b border-slate-800/80 bg-[#0B1120]/90 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <Link href="/" className="focus:outline-none">
@@ -47,16 +46,10 @@ export function MarketingPageHeader({ onRequestKit }: MarketingHeaderProps) {
           </Link>
 
           <div className="flex items-center gap-3 sm:gap-5">
-            <Link
-              href="/"
-              className="text-xs font-semibold text-slate-300 hover:text-white transition"
-            >
+            <Link href="/" className="text-xs font-semibold text-slate-300 hover:text-white transition">
               Live Platform
             </Link>
-            <a
-              href="#sponsorship-tiers"
-              className="hidden sm:inline text-xs font-semibold text-slate-300 hover:text-white transition"
-            >
+            <a href="#sponsorship-tiers" className="hidden sm:inline text-xs font-semibold text-slate-300 hover:text-white transition">
               Sponsorships
             </a>
             <Link
@@ -70,10 +63,8 @@ export function MarketingPageHeader({ onRequestKit }: MarketingHeaderProps) {
         </div>
       </nav>
 
-      {/* Split Hero Body */}
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left Column (7 cols): Executive Pitch */}
           <div className="lg:col-span-7 space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 font-mono text-[11px] font-bold uppercase tracking-widest">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -115,7 +106,6 @@ export function MarketingPageHeader({ onRequestKit }: MarketingHeaderProps) {
             </div>
           </div>
 
-          {/* Right Column (5 cols): Live Platform Highlights Card */}
           <div className="lg:col-span-5">
             <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
