@@ -150,8 +150,50 @@ def _fetch_topic_tickers(tickers: list) -> dict:
         pass
     return out
 
+_ANALYZE_TOPIC_CACHE: dict = {}
+
+_COMPANY_CATALYSTS = {
+    "META": ("Meta", "AI ad monetization & Llama infrastructure capex"),
+    "AMD": ("AMD", "Data-center MI300X GPU & EPYC server share"),
+    "ORCL": ("Oracle", "OCI cloud backlog & enterprise AI database demand"),
+    "NVDA": ("NVIDIA", "Blackwell data-center GPU backlog & hyperscaler spend"),
+    "AAPL": ("Apple", "Services margin expansion & device upgrade cycle"),
+    "MSFT": ("Microsoft", "Azure AI cloud consumption & enterprise Copilot seats"),
+    "AMZN": ("Amazon", "AWS cloud re-acceleration & fulfillment margin gains"),
+    "GOOGL": ("Alphabet", "Search AI monetization & Google Cloud operating leverage"),
+    "TSLA": ("Tesla", "EV delivery volume, FSD autonomy & energy storage"),
+    "JPM": ("JPMorgan", "Net interest income resilience & investment banking fees"),
+    "XOM": ("Exxon", "Permian Basin production growth & refining cash flow"),
+    "DHI": ("D.R. Horton", "Mortgage rate buydowns & entry-level homebuyer demand"),
+    "LEN": ("Lennar", "Asset-light land strategy & community absorption pace"),
+}
+
+def _build_ticker_catalyst(sym: str, info: dict, sector_name: str, articles: list) -> tuple[str, str]:
+    chg = float(info.get("change_pct", 0) or 0)
+    is_ytd = str(info.get("change_label") or "").lower().startswith("ytd") or abs(chg) >= 7.5
+    pct_label = f"{chg:+.1f}% YTD" if is_ytd else f"{chg:+.1f}%"
+    price_prefix = f"${info['price']} • " if info.get("price") else ""
+
+    comp_name, default_driver = _COMPANY_CATALYSTS.get(sym, (sym, f"{sector_name} earnings & macro sensitivity"))
+    sym_low = sym.lower()
+    comp_low = comp_name.lower()
+
+    for art in articles:
+        title = (art.get("title") or "").strip()
+        tl = title.lower()
+        if title and (f" {sym_low} " in f" {tl} " or comp_low in tl):
+            clean_t = title[:72] + ("…" if len(title) > 72 else "")
+            return pct_label, f"{price_prefix}{clean_t}"
+
+    return pct_label, f"{price_prefix}{default_driver}"
+
 @router.get("/analyze/{topic}")
 async def analyze_topic(topic: str, db: AsyncSession = Depends(get_db)):
+    slug_key = topic.strip().lower()
+    cached_entry = _ANALYZE_TOPIC_CACHE.get(slug_key)
+    if cached_entry and (time.time() - cached_entry[0]) < 180:
+        return cached_entry[1]
+
     try:
         fetch_fn = rss_service["fetch_all_feeds"] if isinstance(rss_service, dict) else rss_service.fetch_all_feeds
         all_articles = await fetch_fn()
@@ -212,12 +254,12 @@ async def analyze_topic(topic: str, db: AsyncSession = Depends(get_db)):
                 d_list = list()
                 for sym, info in sorted_syms:
                     chg = float(info.get("change_pct", 0) or 0)
-                    price_str = f" at ${info['price']}" if info.get("price") else ""
+                    fmt_pct, cat_text = _build_ticker_catalyst(sym, info, cfg["name"], non_sports)
                     entry = {
                         "ticker": sym,
-                        "formatted_pct": f"{chg:+.1f}%",
+                        "formatted_pct": fmt_pct,
                         "change_pct": chg,
-                        "catalyst": f"{cfg['name']} sector benchmark{price_str}",
+                        "catalyst": cat_text,
                     }
                     if chg >= 0 and len(g_list) < 3:
                         g_list.append(entry)
@@ -256,6 +298,7 @@ async def analyze_topic(topic: str, db: AsyncSession = Depends(get_db)):
             res["headline_verdict"] = res["compact_verdict"]
             from app.services.telemetry_archive import log_hypothesis_snapshot
             log_hypothesis_snapshot(slug, prob, len(filtered), res["lifting_driver"], res["weighing_driver"], res.get("movers"))
+        _ANALYZE_TOPIC_CACHE[slug] = (time.time(), res)
         return res
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Hypothesis analysis failed: {str(e)}")
