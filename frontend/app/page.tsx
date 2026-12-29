@@ -610,7 +610,7 @@ function HypothesisTicker({
           </button>
           <div className="overflow-hidden flex-1">
             <div
-              style={{ animationPlayState: isPaused ? "paused" : "running" }}
+              style={{ animationPlayState: isPaused ? "paused" : "running", animationDuration: `${Math.max(120, items.length * 7)}s` }}
               className="animate-nexus-marquee gap-5 sm:gap-8 items-center"
             >
               {loopItems.map((item, idx) => (
