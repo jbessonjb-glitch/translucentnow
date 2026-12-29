@@ -72,7 +72,7 @@ export function MarketingPageHeader({ onRequestKit }: MarketingHeaderProps) {
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.08]">
-              Where Decision-Makers Compare Headlines Against Raw Data.
+              Compare Headlines Against Raw Data.
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
