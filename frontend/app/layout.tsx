@@ -12,13 +12,14 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://translucentnow.com
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "TranslucentNow — Less Noise. Better Data. Total Clarity. | Market, Macro & Media Intelligence",
+    default: "TranslucentNow — Real Data Real News! | Market, Macro & Media Intelligence",
     template: "%s | TranslucentNow",
   },
   description:
-    "Less noise. Better data. Total clarity. Real-time S&P 500, Index Futures, FRED macroeconomic causal trees, Metro vs. National comparisons, Glass-Box NLP bias audits, and narrated market briefings.",
+    "Real Data Real News! TranslucentNow puts the math and truth first with real-time S&P 500, Index Futures, FRED macroeconomic causal trees, Metro vs. National comparisons, and Glass-Box NLP bias audits.",
   keywords: [
     "TranslucentNow",
+    "Real Data Real News",
     "raw market data",
     "macroeconomic causal trees",
     "S&P 500 futures basis",
@@ -35,20 +36,23 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  icons: {
+    icon: "/icon.svg",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
     url: SITE_URL,
     siteName: "TranslucentNow",
-    title: "TranslucentNow — Less Noise. Better Data. Total Clarity.",
+    title: "TranslucentNow — Real Data Real News!",
     description:
-      "Real-time market indices, index futures carry spreads, causal macro transmission models, and transparent NLP news audits.",
+      "Puts the math and truth first. Real-time market indices, index futures carry spreads, causal macro transmission models, and transparent NLP news audits.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "TranslucentNow — Less Noise. Better Data. Total Clarity.",
+    title: "TranslucentNow — Real Data Real News!",
     description:
-      "Real-time market indices, causal macro transmission models, and transparent NLP news audits.",
+      "Puts the math and truth first. Real-time market indices, causal macro transmission models, and transparent NLP news audits.",
   },
   robots: {
     index: true,
@@ -75,7 +79,7 @@ export default function RootLayout({
         name: "TranslucentNow",
         legalName: "Seven Pelican LLC",
         url: SITE_URL,
-        slogan: "Less noise. Better data. Total clarity.",
+        slogan: "Real Data Real News! Puts the math and truth first.",
         description:
           "Objective market intelligence, macroeconomic causal modeling, and transparent media framing analysis.",
       },
