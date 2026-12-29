@@ -13,15 +13,35 @@ export function MetroComparisonPanel() {
   const API = process.env.NEXT_PUBLIC_API_URL || "";
 
   useEffect(() => {
-    try {
-      const cached = localStorage.getItem("nexus_geo_cache");
-      if (cached) {
+    const syncGeoMetro = () => {
+      try {
+        const cached = localStorage.getItem("nexus_geo_cache");
+        if (!cached) return;
         const parsed = JSON.parse(cached);
-        const city = (parsed?.city || "").toLowerCase();
-        const supported = ["denver", "miami", "atlanta", "san francisco", "new york", "chicago", "dallas", "seattle"];
-        if (supported.includes(city)) setPrimary(city);
-      }
-    } catch {}
+        const city = (parsed?.city || "").toLowerCase().trim();
+        const region = (parsed?.region || "").toUpperCase().trim();
+        const aliases: Record<string, string> = {
+          "new york": "new york", "brooklyn": "new york", "queens": "new york", "manhattan": "new york", "bronx": "new york",
+          "newark": "new jersey", "jersey city": "new jersey", "hoboken": "new jersey",
+          "miami": "miami", "fort lauderdale": "miami", "west palm beach": "miami", "boca raton": "miami",
+          "atlanta": "atlanta", "marietta": "atlanta", "sandy springs": "atlanta",
+          "san francisco": "san francisco", "oakland": "san francisco", "san jose": "san francisco", "berkeley": "san francisco",
+          "chicago": "chicago", "evanston": "chicago", "naperville": "chicago",
+          "dallas": "dallas", "fort worth": "dallas", "plano": "dallas", "irving": "dallas", "austin": "dallas", "houston": "dallas",
+          "seattle": "seattle", "bellevue": "seattle", "tacoma": "seattle",
+          "denver": "denver", "aurora": "denver", "boulder": "denver", "lakewood": "denver",
+        };
+        const stateFallback: Record<string, string> = {
+          NY: "new york", NJ: "new jersey", FL: "miami", GA: "atlanta",
+          CA: "san francisco", IL: "chicago", TX: "dallas", WA: "seattle", CO: "denver",
+        };
+        const matched = aliases[city] || stateFallback[region];
+        if (matched) setPrimary(matched);
+      } catch {}
+    };
+    syncGeoMetro();
+    window.addEventListener("nexus_geo_updated", syncGeoMetro);
+    return () => window.removeEventListener("nexus_geo_updated", syncGeoMetro);
   }, []);
 
   useEffect(() => {

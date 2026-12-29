@@ -672,24 +672,65 @@ export default function AppPage() {
 
   const fetchWeather = async () => {
     let lat = 39.7392, lon = -104.9903, city = "Denver", region = "CO";
+    let hasFreshGeo = false;
 
     try {
-      const cachedW = null /* weather: always live */;
-      if (cachedW) {
-        const pw = JSON.parse(cachedW);
-        if (pw?.weather?.current && Date.now() - pw.ts < 30 * 60 * 1000) {
-          setWeather(pw.weather);
-          if (pw.geo) setGeoData(pw.geo);
-        }
-      }
       const cached = localStorage.getItem("nexus_geo_cache");
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed?.lat && parsed?.lon && Date.now() - parsed.ts < 24 * 3600 * 1000) {
-          lat = parsed.lat; lon = parsed.lon; city = parsed.city || "Denver"; region = parsed.region || "CO";
+        if (parsed?.lat && parsed?.lon && parsed?.city && Date.now() - parsed.ts < 6 * 3600 * 1000) {
+          lat = parsed.lat;
+          lon = parsed.lon;
+          city = parsed.city;
+          region = parsed.region || "";
+          hasFreshGeo = true;
         }
       }
     } catch {}
+
+    if (!hasFreshGeo) {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+      let resolved = false;
+      try {
+        const gRes = await fetch(`${API_URL}/api/geo/ip/current`);
+        if (gRes.ok) {
+          const g = await gRes.json();
+          if (g?.latitude && g?.longitude && g?.city) {
+            lat = Number(g.latitude);
+            lon = Number(g.longitude);
+            city = String(g.city);
+            region = String(g.region_code || g.region || "");
+            resolved = true;
+          }
+        }
+      } catch {}
+
+      if (!resolved) {
+        try {
+          const bRes = await fetch("https://ipwho.is");
+          if (bRes.ok) {
+            const b = await bRes.json();
+            if (b?.success && b?.latitude && b?.longitude && b?.city) {
+              lat = Number(b.latitude);
+              lon = Number(b.longitude);
+              city = String(b.city);
+              region = String(b.region_code || "");
+              resolved = true;
+            }
+          }
+        } catch {}
+      }
+
+      if (resolved) {
+        try {
+          localStorage.setItem("nexus_geo_cache", JSON.stringify({ city, region, lat, lon, ts: Date.now() }));
+          window.dispatchEvent(new Event("nexus_geo_updated"));
+        } catch {}
+        if (city.toLowerCase() !== "denver") {
+          fetchNews(city);
+        }
+      }
+    }
 
     setGeoData({ city, region, lat, lon });
 
