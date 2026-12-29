@@ -510,51 +510,139 @@ function HypothesisTicker({
     };
   }, [token]);
 
+  const [isPaused, setIsPaused] = useState(false);
+  const [inspectedItem, setInspectedItem] = useState<any | null>(null);
   const loopItems = [...items, ...items];
   const positionClasses =
     position === "bottom"
-      ? "fixed bottom-0 left-0 right-0 z-30 border-t"
+      ? "fixed bottom-0 left-0 right-0 z-30 border-t pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       : "sticky top-0 z-40 border-b";
 
   return (
-    <div
-      className={`${positionClasses} w-full overflow-hidden bg-slate-950 text-slate-100 border-slate-800 py-2 select-none`}
-    >
-      <div className="flex items-center">
-        <span className="shrink-0 bg-indigo-600 text-white text-xs font-bold uppercase tracking-wider px-3 py-1 mx-2 rounded">
-          Translucent Hypothesis
-        </span>
-        <div className="overflow-hidden flex-1">
-          <div className="animate-nexus-marquee gap-8 items-center">
-            {loopItems.map((item, idx) => (
+    <>
+      {inspectedItem && (
+        <div
+          className="fixed inset-0 z-[115] flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-3 sm:p-4"
+          onClick={() => setInspectedItem(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 p-5 shadow-2xl space-y-3.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-400">
+                    [{String(inspectedItem.symbol)}]
+                  </span>
+                  {inspectedItem.metric_badge && (
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[11px] font-bold">
+                      {String(inspectedItem.metric_badge)}
+                    </span>
+                  )}
+                  {typeof inspectedItem.prob === "number" && (
+                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[11px] font-bold">
+                      {inspectedItem.prob}% Signal
+                    </span>
+                  )}
+                </div>
+                <h4 className="text-sm sm:text-base font-bold text-white leading-snug">
+                  {String(inspectedItem.label)}
+                </h4>
+              </div>
               <button
-                key={`${item.symbol}-${idx}`}
                 type="button"
-                onClick={() => onSelectTopic?.(item.slug || "sp-500")}
-                className="inline-flex items-center gap-2 text-xs hover:text-indigo-300 transition-colors whitespace-nowrap"
+                onClick={() => setInspectedItem(null)}
+                className="text-slate-400 hover:text-white p-1 text-lg leading-none"
+                aria-label="Close signal preview"
               >
-                <span className="font-bold uppercase text-indigo-400">
-                  [{String(item.symbol)}]
-                </span>
-                {item.metric_badge && (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[10px] font-bold">
-                    {String(item.metric_badge)}
-                  </span>
-                )}
-                <span className="text-slate-200 max-w-md truncate">
-                  {String(item.label)}
-                </span>
-                {typeof item.prob === "number" && (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 font-mono text-[10px]">
-                    {item.prob}% Signal
-                  </span>
-                )}
+                &times;
               </button>
-            ))}
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Puts the math and truth first: live causal telemetry tracked across primary FRED, BLS, and market feeds. Tap below to inspect the full 10,000-path simulation.
+            </p>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const slug = inspectedItem.slug || "sp-500";
+                  setInspectedItem(null);
+                  onSelectTopic?.(slug);
+                }}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition text-center"
+              >
+                Open Full Hypothesis Model &rarr;
+              </button>
+              <button
+                type="button"
+                onClick={() => setInspectedItem(null)}
+                className="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={() => setIsPaused(true)}
+        onTouchEnd={() => setTimeout(() => setIsPaused(false), 2000)}
+        className={`${positionClasses} w-full overflow-hidden bg-slate-950 text-slate-100 border-slate-800 pt-2 select-none`}
+      >
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={() => setIsPaused((p) => !p)}
+            title="Tap to pause or resume live ticker"
+            className="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider px-2.5 sm:px-3 py-1 mx-2 rounded inline-flex items-center gap-1.5 transition"
+          >
+            <span className={isPaused ? "text-amber-300" : "text-emerald-300"}>
+              {isPaused ? "❚❚" : "●"}
+            </span>
+            <span className="sm:hidden">Signals</span>
+            <span className="hidden sm:inline">Translucent Hypothesis</span>
+          </button>
+          <div className="overflow-hidden flex-1">
+            <div
+              style={{ animationPlayState: isPaused ? "paused" : "running" }}
+              className="animate-nexus-marquee gap-5 sm:gap-8 items-center"
+            >
+              {loopItems.map((item, idx) => (
+                <button
+                  key={`${item.symbol}-${idx}`}
+                  type="button"
+                  onClick={() => setInspectedItem(item)}
+                  className="inline-flex items-center gap-1.5 sm:gap-2 text-xs py-0.5 hover:text-indigo-300 active:scale-[0.98] transition whitespace-nowrap"
+                >
+                  <span className="font-bold uppercase text-indigo-400">
+                    [{String(item.symbol)}]
+                  </span>
+                  {item.metric_badge && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[10px] font-bold">
+                      {String(item.metric_badge)}
+                    </span>
+                  )}
+                  <span className="hidden sm:inline text-slate-200 max-w-md truncate">
+                    {String(item.label)}
+                  </span>
+                  {typeof item.prob === "number" && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 font-mono text-[10px]">
+                      {item.prob}%
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
