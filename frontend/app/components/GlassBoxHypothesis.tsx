@@ -4,9 +4,26 @@ import { TrendingUp } from "lucide-react";
 
 export function GlassBoxHypothesis({ token }: { token: string | null }) {
   const [selectedTopic, setSelectedTopic] = useState("tech");
+  const [ageRange, setAgeRange] = useState<"18_24" | "25_34" | "35_49" | "50_plus">("25_34");
+  const [geoCity, setGeoCity] = useState<string>("US National");
   const [analysis, setAnalysis] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [topics, setTopics] = useState<Array<any>>([]);
+
+  useEffect(() => {
+    const syncCity = () => {
+      try {
+        const raw = localStorage.getItem("nexus_geo_cache");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.city) setGeoCity(String(parsed.city));
+        }
+      } catch {}
+    };
+    syncCity();
+    window.addEventListener("nexus_geo_updated", syncCity);
+    return () => window.removeEventListener("nexus_geo_updated", syncCity);
+  }, []);
 
   useEffect(() => {
     const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
@@ -21,13 +38,13 @@ export function GlassBoxHypothesis({ token }: { token: string | null }) {
     setIsLoading(true);
     const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
     const t = (typeof window !== "undefined" ? localStorage.getItem("token") : null) || token;
-    fetch(`${API_URL}/api/hypothesis/analyze/${selectedTopic}`, {
+    fetch(`${API_URL}/api/hypothesis/analyze/${selectedTopic}?city=${encodeURIComponent(geoCity)}`, {
       headers: t ? { Authorization: `Bearer ${t}` } : {},
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setAnalysis(d))
       .finally(() => setIsLoading(false));
-  }, [selectedTopic, token]);
+  }, [selectedTopic, token, geoCity]);
 
   const prob = analysis?.probability_positive ?? 50;
   const barColor = prob >= 70 ? "bg-emerald-500" : prob >= 55 ? "bg-blue-600" : prob >= 45 ? "bg-amber-500" : "bg-red-500";
@@ -73,8 +90,40 @@ export function GlassBoxHypothesis({ token }: { token: string | null }) {
               <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug mt-1">
                 {analysis.compact_verdict || analysis.headline_verdict || analysis.summary}
               </h3>
-              {analysis.topic_description && (
-                <p className="text-xs text-slate-500 mt-1">{analysis.topic_description}</p>
+              {(analysis.plain_english_summary || analysis.topic_description) && (
+                <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed mt-1.5 bg-blue-50/50 border border-blue-100 rounded-lg p-2.5">
+                  {analysis.plain_english_summary || analysis.topic_description}
+                </p>
+              )}
+              {analysis.age_geo_impacts && (
+                <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
+                      📍 {analysis.resolved_city || geoCity}
+                    </span>
+                    <div className="flex flex-wrap gap-1 items-center">
+                      <span className="text-[10px] font-bold text-slate-500 mr-1">Age Range:</span>
+                      {[
+                        { key: "18_24", label: "18–24" },
+                        { key: "25_34", label: "25–34" },
+                        { key: "35_49", label: "35–49" },
+                        { key: "50_plus", label: "50+" },
+                      ].map((age) => (
+                        <button
+                          key={age.key}
+                          type="button"
+                          onClick={() => setAgeRange(age.key as "18_24" | "25_34" | "35_49" | "50_plus")}
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition ${ageRange === age.key ? "bg-indigo-600 text-white shadow-xs" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                        >
+                          {age.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-800 bg-indigo-50/60 border border-indigo-100 rounded-lg p-2.5 leading-relaxed">
+                    {analysis.age_geo_impacts[ageRange] || analysis.age_geo_impacts["25_34"]}
+                  </p>
+                </div>
               )}
               <div className="mt-2.5 space-y-1 text-xs bg-slate-50 border border-slate-200/80 rounded-lg p-2.5">
                 <p className="text-emerald-800 font-medium truncate">

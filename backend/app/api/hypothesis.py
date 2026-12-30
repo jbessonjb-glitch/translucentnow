@@ -189,8 +189,8 @@ def _build_ticker_catalyst(sym: str, info: dict, sector_name: str, articles: lis
     return pct_label, f"{price_prefix}{default_driver}"
 
 @router.get("/analyze/{topic}")
-async def analyze_topic(topic: str, db: AsyncSession = Depends(get_db)):
-    slug_key = topic.strip().lower()
+async def analyze_topic(topic: str, city: str = "US National", db: AsyncSession = Depends(get_db)):
+    slug_key = f"{topic.strip().lower()}_{(city or 'US National').strip().lower()}"
     cached_entry = _ANALYZE_TOPIC_CACHE.get(slug_key)
     if cached_entry and (time.time() - cached_entry[0]) < 180:
         return cached_entry[1]
@@ -299,7 +299,7 @@ async def analyze_topic(topic: str, db: AsyncSession = Depends(get_db)):
             res["headline_verdict"] = res["compact_verdict"]
             from app.services.telemetry_archive import log_hypothesis_snapshot
             log_hypothesis_snapshot(slug, prob, len(filtered), res["lifting_driver"], res["weighing_driver"], res.get("movers"))
-        _ANALYZE_TOPIC_CACHE[slug] = (time.time(), res)
+        _ANALYZE_TOPIC_CACHE[slug_key] = (time.time(), res)
         return res
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Hypothesis analysis failed: {str(e)}")
@@ -465,6 +465,133 @@ def _build_ticker_items_sync() -> tuple[dict, bool]:
             items.append(formatted)
 
     return {"items": items}, (len(seen_syms) > 0)
+
+
+_AGE_GEO_CACHE: dict = {}
+
+def _build_age_geo_impacts(
+    topic_or_sym: str,
+    metric_badge: str,
+    prob: int,
+    label: str,
+    city: str = "US National",
+) -> dict:
+    city_clean = (city or "US National").strip()[:50] or "US National"
+    ck = (topic_or_sym.upper(), metric_badge.upper(), city_clean.lower(), prob // 5)
+    hit = _AGE_GEO_CACHE.get(ck)
+    if hit and (time.time() - hit[0]) < 900:
+        return hit[1]
+
+    try:
+        from app.services.concept_trees import _pull_live_baselines
+        b = _pull_live_baselines()
+    except Exception:
+        b = {}
+    sofr = b.get("SOFR", 4.35)
+    mtg = b.get("MORTGAGE30US", 6.65)
+    cpi = b.get("CORE_GOODS_CPI", 0.4)
+    sp = b.get("SP500", 5950)
+    xrt = b.get("XRT_PRICE", 85.07)
+
+    local_note = ""
+    if city_clean.lower() not in ("us national", "national", "unknown"):
+        try:
+            from app.services.metro_service import compare_metros
+            mc = compare_metros(city_clean, "national")
+            facts = mc.get("facts") or {}
+            if facts.get("primary_hpi_yoy") is not None:
+                local_note = (
+                    f" In {city_clean}, local home prices are moving {facts['primary_hpi_yoy']:+.1f}% YoY "
+                    f"with unemployment at {facts.get('primary_unrate', 4.0)}% and per-capita income around ${int(facts.get('primary_income', 70400)):,}."
+                )
+        except Exception:
+            pass
+
+    plain = (
+        f"{topic_or_sym} ({prob}% upward signal): {label or 'Price pressures and borrowing costs are shifting across sectors.'} "
+        f"Live check: SOFR is {sofr}%, 30Y fixed mortgages sit at {mtg}%, and Core Goods CPI is {cpi}%.{local_note}"
+    )
+
+    impacts = {
+        "18_24": (
+            f"Ages 18–24 in {city_clean}: With overnight borrowing (SOFR) at {sofr}% and Core Goods CPI at {cpi}%, entry-level hiring velocity, "
+            f"shared apartment rents, and starter credit card APRs feel {topic_or_sym} shifts first.{local_note}"
+        ),
+        "25_34": (
+            f"Ages 25–34 in {city_clean}: A {mtg}% 30-year mortgage rate directly governs first-home down-payment math vs. renting in {city_clean}, "
+            f"while {topic_or_sym} ({prob}% bullish) shapes early-career wage growth and 401(k) equity compounding.{local_note}"
+        ),
+        "35_49": (
+            f"Ages 35–49 in {city_clean}: Peak family household budgets feel {cpi}% Core Goods CPI and retail margin pass-throughs (XRT ${xrt}), "
+            f"while {sofr}% SOFR and {mtg}% mortgage rates dictate home-upgrade financing and business credit.{local_note}"
+        ),
+        "50_plus": (
+            f"Ages 50+ in {city_clean}: Higher front-end yields tied to {sofr}% SOFR boost cash and Treasury income, while S&P 500 ({sp}) "
+            f"and existing home equity insulate homeowners from {mtg}% mortgage rates—though healthcare and services inflation still matter.{local_note}"
+        ),
+    }
+
+    api_key = (os.getenv("OPENAI_API_KEY") or os.getenv("OPENAI_ADMIN_KEY") or "").strip()
+    if api_key:
+        try:
+            import httpx as _hx
+            prompt = (
+                f"You are TranslucentNow's plain-English economic translator. Signal: '{topic_or_sym}' ({metric_badge or 'Live'}, {prob}% upward conviction, context='{label}'). "
+                f"User City: '{city_clean}'. Live Metrics: S&P 500={sp}, SOFR={sofr}%, 30Y Mortgage={mtg}%, Core Goods CPI={cpi}%, Retail ETF XRT=${xrt}.{local_note} "
+                "Return ONLY valid JSON with: "
+                "'plain_english' (2 clear everyday sentences explaining what is happening right now) and "
+                "'age_geo_impacts' containing 4 concise, metric-grounded 2-sentence explanations tailored to someone living in that city for keys: "
+                "'18_24', '25_34', '35_49', '50_plus'."
+            )
+            r = _hx.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "gpt-4o-mini",
+                    "messages": [{"role": "user", "content": prompt}],
+                    "response_format": {"type": "json_object"},
+                    "temperature": 0.25,
+                },
+                timeout=5.0,
+            )
+            if r.status_code == 200:
+                parsed = json.loads(r.json()["choices"][0]["message"]["content"])
+                if parsed.get("plain_english"):
+                    plain = str(parsed["plain_english"]).strip()
+                ag = parsed.get("age_geo_impacts")
+                if isinstance(ag, dict):
+                    for k in ("18_24", "25_34", "35_49", "50_plus"):
+                        if ag.get(k):
+                            impacts[k] = str(ag[k]).strip()
+        except Exception:
+            pass
+
+    out = {"plain_english": plain, "age_geo_impacts": impacts, "city": city_clean}
+    _AGE_GEO_CACHE[ck] = (time.time(), out)
+    return out
+
+
+@router.get("/explain-signal")
+async def explain_ticker_signal(
+    symbol: str = "S&P 500",
+    metric_badge: str = "",
+    prob: int = 55,
+    label: str = "",
+    city: str = "US National",
+):
+    res = await asyncio.to_thread(
+        _build_age_geo_impacts,
+        (symbol or "S&P 500").strip()[:40],
+        (metric_badge or "").strip()[:40],
+        prob,
+        label,
+        city,
+    )
+    return {
+        "explanation": res["plain_english"],
+        "age_geo_impacts": res["age_geo_impacts"],
+        "city": res["city"],
+    }
 
 @router.get("/ticker-stream")
 async def get_hypothesis_ticker_stream():
