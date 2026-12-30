@@ -62,20 +62,41 @@ const METRO_PRESETS: Record<string, { primaryKey: string; benchmarkKey: string; 
   },
 };
 
+const STATE_CODES = new Set([
+  "al","ak","az","ar","ca","co","ct","de","fl","ga","hi","id","il","in","ia","ks","ky","la","me","md",
+  "ma","mi","mn","ms","mo","mt","ne","nv","nh","nj","nm","ny","nc","nd","oh","ok","or","pa","ri","sc",
+  "sd","tn","tx","ut","vt","va","wa","wv","wi","wy","dc"
+]);
+
+function formatCityTitle(raw: string): string {
+  if (raw.toLowerCase() === "national") return "US National";
+  const words = raw.split(/\s+/).filter(Boolean);
+  if (words.length >= 2 && STATE_CODES.has(words[words.length - 1].toLowerCase())) {
+    const st = words.pop()!.toUpperCase();
+    const cityPart = words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    return `${cityPart}, ${st}`;
+  }
+  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+function cleanMetroKey(raw: string): string {
+  const words = raw.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length >= 2 && STATE_CODES.has(words[words.length - 1])) {
+    words.pop();
+  }
+  return words.join(" ") || "denver";
+}
+
 function resolveMetroPreset(slug: string) {
   if (METRO_PRESETS[slug]) return METRO_PRESETS[slug];
   const parts = slug.split("-vs-");
   const rawA = (parts[0] || "denver").replace(/-/g, " ").trim();
   const rawB = (parts[1] || "national").replace(/-/g, " ").trim();
-  const fmt = (s: string) =>
-    s.toLowerCase() === "national"
-      ? "US National"
-      : s.split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  const city = fmt(rawA);
-  const peer = fmt(rawB);
+  const city = formatCityTitle(rawA);
+  const peer = formatCityTitle(rawB);
   return {
-    primaryKey: rawA.toLowerCase(),
-    benchmarkKey: rawB.toLowerCase(),
+    primaryKey: cleanMetroKey(rawA),
+    benchmarkKey: cleanMetroKey(rawB),
     city,
     peer,
     title: `${city} vs. ${peer}: Housing, Unemployment & Income Benchmark (2026) | TranslucentNow`,
@@ -119,7 +140,7 @@ async function MetroSeoBody({ params }: { params: Promise<{ slug: string }> }) {
     "@type": "Dataset",
     name: preset.title,
     description: preset.desc,
-    url: `translucentnow.com{slug}`,
+    url: `https://translucentnow.com{slug}`,
     creator: { "@type": "Organization", name: "TranslucentNow", url: "https://translucentnow.com" },
   };
 
@@ -148,9 +169,22 @@ async function MetroSeoBody({ params }: { params: Promise<{ slug: string }> }) {
       />
 
       <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-800">Explore Other Metro &amp; State SEO Benchmarks</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-800">All Metro &amp; State Benchmarks (36 Markets)</h3>
+          <span className="text-[11px] text-slate-500">Click any city to compare against US National or swap peers</span>
+        </div>
         <div className="flex flex-wrap gap-2">
-          {Object.keys(METRO_PRESETS).map((k) => (
+          {[
+            "denver-vs-new-york", "akron-vs-buffalo", "concord-nh-vs-new-york", "new-york-vs-new-jersey", "miami-vs-atlanta",
+            "denver-vs-national", "new-york-vs-national", "san-francisco-vs-national", "chicago-vs-national",
+            "dallas-vs-national", "seattle-vs-national", "austin-vs-national", "phoenix-vs-national",
+            "boston-vs-national", "charlotte-vs-national", "nashville-vs-national", "minneapolis-vs-national",
+            "detroit-vs-national", "cleveland-vs-national", "columbus-vs-national", "pittsburgh-vs-national",
+            "portland-vs-national", "tampa-vs-national", "orlando-vs-national", "las-vegas-vs-national",
+            "salt-lake-city-vs-national", "san-diego-vs-national", "philadelphia-vs-national", "washington-vs-national",
+            "raleigh-vs-national", "indianapolis-vs-national", "kansas-city-vs-national", "st-louis-vs-national",
+            "cincinnati-vs-national", "milwaukee-vs-national", "houston-vs-national", "san-antonio-vs-national",
+          ].map((k) => (
             <Link
               key={k}
               href={`/metro/${k}`}
@@ -158,7 +192,7 @@ async function MetroSeoBody({ params }: { params: Promise<{ slug: string }> }) {
                 k === slug ? "bg-slate-900 text-white border-slate-900" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50"
               }`}
             >
-              {k.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+              {formatCityTitle(k.split("-vs-")[0])} vs. {formatCityTitle(k.split("-vs-")[1])}
             </Link>
           ))}
         </div>

@@ -85,7 +85,7 @@ EXTRA_FB = {
 }
 
 def _normalize_metro_key(raw: str, default_key: str = "denver") -> tuple[str, dict, dict]:
-    clean = re.sub(r"[-_]+", " ", (raw or "").split(",")[0]).strip().lower()
+    clean = re.sub(r"\s+(?:al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|dc)$", "", re.sub(r"[-_]+", " ", (raw or "").split(",")[0]).strip().lower()).strip()
     if not clean:
         clean = default_key
     if clean in METRO_SERIES:

@@ -561,7 +561,25 @@ function HypothesisTicker({
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              Puts the math and truth first: live causal telemetry tracked across primary FRED, BLS, and market feeds. Tap below to inspect the full 10,000-path simulation.
+              {(() => {
+                const s = String(inspectedItem.slug || inspectedItem.symbol || "").toLowerCase();
+                if (s.includes("commodit") || s.includes("energy") || s.includes("oil")) {
+                  return "Tracks crude oil, copper, and freight input costs feeding into producer margins and consumer goods inflation over a 30–90 day lag.";
+                }
+                if (s.includes("retail") || s.includes("xrt") || s.includes("consumer")) {
+                  return "Measures how triple-net (NNN) store lease resets, wage pressure, and household credit utilization squeeze retail operating margins.";
+                }
+                if (s.includes("housing") || s.includes("mtg")) {
+                  return "Models 30-year mortgage rate spreads against FHFA Home Price Index velocity, existing-home inventory lock-in, and metro affordability.";
+                }
+                if (s.includes("rate") || s.includes("fed") || s.includes("sofr")) {
+                  return "Simulates FOMC policy rate paths, overnight SOFR funding costs, and commercial real estate debt refinancing pressure.";
+                }
+                if (s.includes("tech") || s.includes("nasdaq") || s.includes("nvda") || s.includes("meta") || s.includes("amd")) {
+                  return "Evaluates hyperscaler AI infrastructure capex, semiconductor backlog strength, and earnings yield vs. 10-year Treasury rates.";
+                }
+                return `Live ${String(inspectedItem.symbol || "Market")} trajectory combining primary FRED macro baselines, sector breadth, and 10,000-path Monte Carlo probability bounds.`;
+              })()}
             </p>
 
             <div className="flex items-center gap-2.5 pt-1">
