@@ -5,7 +5,7 @@ WORKDIR /app
 # Copy requirements and install dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-RUN pip install --no-cache-dir "openai>=1.50.0"
+RUN pip install --no-cache-dir "openai>=1.50.0" "aiosqlite>=0.19.0"
 
 # Copy the rest of the backend code
 COPY . .
