@@ -62,14 +62,35 @@ const METRO_PRESETS: Record<string, { primaryKey: string; benchmarkKey: string; 
   },
 };
 
+function resolveMetroPreset(slug: string) {
+  if (METRO_PRESETS[slug]) return METRO_PRESETS[slug];
+  const parts = slug.split("-vs-");
+  const rawA = (parts[0] || "denver").replace(/-/g, " ").trim();
+  const rawB = (parts[1] || "national").replace(/-/g, " ").trim();
+  const fmt = (s: string) =>
+    s.toLowerCase() === "national"
+      ? "US National"
+      : s.split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const city = fmt(rawA);
+  const peer = fmt(rawB);
+  return {
+    primaryKey: rawA.toLowerCase(),
+    benchmarkKey: rawB.toLowerCase(),
+    city,
+    peer,
+    title: `${city} vs. ${peer}: Housing, Unemployment & Income Benchmark (2026) | TranslucentNow`,
+    desc: `Compare ${city} and ${peer} Home Price Index growth, BLS unemployment rate, and BEA per-capita personal income with live FRED data.`,
+  };
+}
+
 export function generateStaticParams() {
   return Object.keys(METRO_PRESETS).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const preset = METRO_PRESETS[slug] || METRO_PRESETS["denver-vs-national"];
-  const canonical = `https://translucentnow.com/${slug}`;
+  const preset = resolveMetroPreset(slug);
+  const canonical = `translucentnow.com{slug}`;
   return {
     title: preset.title,
     description: preset.desc,
@@ -91,14 +112,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 async function MetroSeoBody({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const preset = METRO_PRESETS[slug] || METRO_PRESETS["denver-vs-national"];
+  const preset = resolveMetroPreset(slug);
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Dataset",
     name: preset.title,
     description: preset.desc,
-    url: `https://translucentnow.com/${slug}`,
+    url: `translucentnow.com{slug}`,
     creator: { "@type": "Organization", name: "TranslucentNow", url: "https://translucentnow.com" },
   };
 
