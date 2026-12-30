@@ -628,7 +628,7 @@ function HypothesisTicker({
                       {String(item.metric_badge)}
                     </span>
                   )}
-                  <span className="hidden sm:inline text-slate-200 max-w-md truncate">
+                  <span className="text-slate-200 max-w-[185px] sm:max-w-md truncate">
                     {String(item.label)}
                   </span>
                   {typeof item.prob === "number" && (
@@ -929,7 +929,11 @@ export default function AppPage() {
   });
 
   const STATIC_INDEX = [
-    { key: "nfl football quarterback touchdown chiefs broncos vikings giants", label: "NFL [Football] — Team Trajectory & Division Stats", tab: "sports", league: "nfl", badge: "NFL" },
+    { key: "game games sports league leagues team teams schedule scoreboard injury injuries", label: "Sports Intelligence — All 10 Leagues, Teams & Game Projections", tab: "sports", league: "nfl", badge: "Sports" },
+    { key: "construction industrials vs retail sector comparison manufacturing", label: "Construction & Industrials vs. Retail — Ask AI & Macro Comparison", tab: "macro", badge: "Sectors" },
+    { key: "bonds fixed income treasury yields 10y sofr duration credit", label: "Bonds & Fixed Income — Treasury Yields, SOFR & Rate Sensitivity", tab: "macro", badge: "Fixed Income" },
+    { key: "akron buffalo austin phoenix boston charlotte metro compare cities", label: "City vs. City Housing & Income Studio (Akron vs. Buffalo, Denver vs. NY)", tab: "seo-social", badge: "Metros" },
+    { key: "nfl football game quarterback touchdown chiefs broncos vikings giants", label: "NFL [Football] — Team Trajectory & Division Stats", tab: "sports", league: "nfl", badge: "NFL" },
     { key: "nba basketball hoops playoffs nuggets lakers celtics", label: "NBA [Basketball] — Team Trajectory & Division Stats", tab: "sports", league: "nba", badge: "NBA" },
     { key: "mlb baseball yankees dodgers home run", label: "MLB [Baseball] — Team Trajectory & Division Stats", tab: "sports", league: "mlb", badge: "MLB" },
     { key: "nhl hockey stanley cup avalanche rangers", label: "NHL [Hockey] — Team Trajectory & Division Stats", tab: "sports", league: "nhl", badge: "NHL" },
@@ -1105,13 +1109,10 @@ export default function AppPage() {
               type="button"
               onClick={() => setIsAskOpen(true)}
               aria-label="Ask TranslucentNow AI"
-              title={`Ask TranslucentNow AI (${askCredits} credits left)`}
+              title="Ask TranslucentNow AI"
               className="relative h-9 w-9 rounded-full bg-gradient-to-br from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white shadow-xs ring-2 ring-blue-100 inline-flex items-center justify-center transition"
             >
               <Sparkles className="h-4 w-4" />
-              <span className="absolute -bottom-1 -right-1 px-1 min-w-[16px] h-4 rounded-full bg-slate-900 text-sky-300 font-mono text-[9px] font-bold flex items-center justify-center border border-white">
-                {askCredits}
-              </span>
             </button>
 
             {token ? (
@@ -1173,6 +1174,66 @@ export default function AppPage() {
                 placeholder="Search tickers, Denver housing, NFL, or paste URL..."
                 className="h-9 pr-8 text-base rounded-full bg-slate-100/90 border-slate-200 focus:bg-white"
               />
+              {searchFocused && qNorm.length > 0 && (
+                <div className="mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-xs">
+                  {matchedEntities.length > 0 && (
+                    <div className="p-1.5 border-b border-slate-100">
+                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Leagues, Sectors &amp; Topics</div>
+                      {matchedEntities.map((ent: any, idx: number) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onMouseDown={() => {
+                            if (ent.league) setSportsTargetLeague(ent.league);
+                            setActiveTab(ent.tab);
+                            if (ent.cat) { setSelectedCategory(ent.cat); setSearchQuery(""); }
+                            setSearchFocused(false);
+                            setMobileSearchOpen(false);
+                          }}
+                          className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-blue-50 flex items-center justify-between gap-2"
+                        >
+                          <span className="font-semibold text-slate-800 truncate">{ent.label}</span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">{ent.badge}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {matchedHeadlines.length > 0 && (
+                    <div className="p-1.5 border-b border-slate-100">
+                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Headlines ({filteredNews.length})</div>
+                      {matchedHeadlines.map((art: any, idx: number) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onMouseDown={() => { setActiveTab("news"); setSearchFocused(false); setMobileSearchOpen(false); }}
+                          className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 block"
+                        >
+                          <span className="font-medium text-slate-900 line-clamp-1 block">{art.title}</span>
+                          <span className="text-[10px] text-slate-500">{art.source} • {art.category}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="p-1.5 bg-slate-50/90 flex flex-col gap-1">
+                    <button
+                      type="button"
+                      onMouseDown={() => { setIsAskOpen(true); setSearchFocused(false); setMobileSearchOpen(false); }}
+                      className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-blue-50 text-blue-800 font-semibold flex items-center justify-between"
+                    >
+                      <span className="truncate">✨ Ask AI Agent about &ldquo;{searchQuery.trim()}&rdquo;</span>
+                      <span className="text-[10px] font-bold shrink-0">AI →</span>
+                    </button>
+                    <button
+                      type="button"
+                      onMouseDown={() => { setText(searchQuery.trim()); setActiveTab("analyzer"); setSearchFocused(false); setMobileSearchOpen(false); }}
+                      className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-purple-50 text-purple-800 font-semibold flex items-center justify-between"
+                    >
+                      <span className="truncate">⚡ Audit Framing on &ldquo;{searchQuery.trim()}&rdquo;</span>
+                      <span className="text-[10px] font-bold shrink-0">Bias →</span>
+                    </button>
+                  </div>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1180,7 +1241,7 @@ export default function AppPage() {
                   setMobileSearchOpen(false);
                 }}
                 aria-label="Close mobile search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 text-sm font-bold"
+                className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-800 text-sm font-bold"
               >
                 ×
               </button>

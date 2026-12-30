@@ -52,9 +52,9 @@ export function AskDataDrawer({
   }, [isOpen, prefillQuery]);
 
   const starterQuestions = [
-    "Latest NFL injuries & league updates?",
-    "Denver vs. US housing affordability gap?",
-    "How do Fed rate hikes flow into retail prices?",
+    "Compare Construction & Industrials vs. Retail right now",
+    "How do bonds & fixed income work when interest rates move?",
+    "How do Fed rate hikes affect housing & everyday prices?",
   ];
 
   const submitQuestion = async (qText?: string) => {
@@ -126,11 +126,8 @@ export function AskDataDrawer({
               <Sparkles className="h-3.5 w-3.5 text-sky-400" />
               <span>TranslucentNow AI Agent</span>
             </div>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <Coins className="h-3 w-3 text-amber-400" />
-              <span className="text-[10px] text-sky-300 font-mono">
-                {remaining} of 15 daily credits remaining
-              </span>
+            <div className="text-[10px] text-slate-300 mt-0.5">
+              Plain-English Market, Housing, Rates &amp; Sector Intelligence
             </div>
           </div>
           <button
