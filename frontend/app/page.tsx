@@ -511,7 +511,80 @@ function HypothesisTicker({
   }, [token]);
 
   const [isPaused, setIsPaused] = useState(false);
+  const [hoveredItem, setHoveredItem] = useState<any | null>(null);
   const [inspectedItem, setInspectedItem] = useState<any | null>(null);
+  const [ageRange, setAgeRange] = useState<"18_24" | "25_34" | "35_49" | "50_plus">("25_34");
+  const [geoCity, setGeoCity] = useState<string>("US National");
+  const [briefCache, setBriefCache] = useState<
+    Record<string, { summary: string; age_geo_impacts: Record<string, string> }>
+  >({});
+
+  useEffect(() => {
+    const syncCity = () => {
+      try {
+        const raw = localStorage.getItem("nexus_geo_cache");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.city) setGeoCity(String(parsed.city));
+        }
+      } catch {}
+    };
+    syncCity();
+    window.addEventListener("nexus_geo_updated", syncCity);
+    return () => window.removeEventListener("nexus_geo_updated", syncCity);
+  }, []);
+
+  const activePreviewItem = inspectedItem || hoveredItem;
+  const activeBriefKey = activePreviewItem
+    ? `${String(activePreviewItem.symbol || "")}:${String(activePreviewItem.metric_badge || "")}:${geoCity}`
+    : "";
+
+  useEffect(() => {
+    if (!activePreviewItem || !activeBriefKey || briefCache[activeBriefKey]) return;
+    let cancelled = false;
+    fetch("/api/hypothesis/signal-brief", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        symbol: String(activePreviewItem.symbol || ""),
+        slug: String(activePreviewItem.slug || ""),
+        metric_badge: String(activePreviewItem.metric_badge || ""),
+        label: String(activePreviewItem.label || ""),
+        prob: typeof activePreviewItem.prob === "number" ? activePreviewItem.prob : 52,
+        city: geoCity,
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d && typeof d.summary === "string" && d.age_geo_impacts) {
+          setBriefCache((prev) => ({
+            ...prev,
+            [activeBriefKey]: { summary: d.summary.trim(), age_geo_impacts: d.age_geo_impacts },
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activePreviewItem, activeBriefKey, geoCity, briefCache]);
+
+  const getSignalView = (item: any) => {
+    const key = `${String(item.symbol || "")}:${String(item.metric_badge || "")}:${geoCity}`;
+    const hit = briefCache[key];
+    const fallbackImpacts: Record<string, string> = {
+      "18_24": `In ${geoCity}, live SOFR and Core CPI levels directly shape starter apartment rent renewals, entry-level hiring budgets, and auto or student loan rates.`,
+      "25_34": `In ${geoCity}, 30-year mortgage spreads widen the rent-vs-buy gap for first-time buyers while cash savings yields and job growth track Fed policy.`,
+      "35_49": `In ${geoCity}, borrowing costs and goods inflation influence home equity lock-in, household retail budgets, and mid-career compensation.`,
+      "50_plus": `In ${geoCity}, elevated short-term rates lift money-market and fixed-income yields while low-rate homeowners stay insulated from mortgage resets.`,
+    };
+    return {
+      summary:
+        hit?.summary ||
+        `${String(item.symbol || "This signal")} tracks how real-time price and borrowing pressures are spreading across retail (XRT), housing, energy, and credit—showing whether a shift is isolated or broad-based.`,
+      impact: hit?.age_geo_impacts?.[ageRange] || fallbackImpacts[ageRange],
+    };
+  };
   const loopItems = [...items, ...items];
   const positionClasses =
     position === "bottom"
@@ -560,27 +633,41 @@ function HypothesisTicker({
               </button>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
-              {(() => {
-                const s = String(inspectedItem.slug || inspectedItem.symbol || "").toLowerCase();
-                if (s.includes("commodit") || s.includes("energy") || s.includes("oil")) {
-                  return "Tracks crude oil, copper, and freight input costs feeding into producer margins and consumer goods inflation over a 30–90 day lag.";
-                }
-                if (s.includes("retail") || s.includes("xrt") || s.includes("consumer")) {
-                  return "Measures how triple-net (NNN) store lease resets, wage pressure, and household credit utilization squeeze retail operating margins.";
-                }
-                if (s.includes("housing") || s.includes("mtg")) {
-                  return "Models 30-year mortgage rate spreads against FHFA Home Price Index velocity, existing-home inventory lock-in, and metro affordability.";
-                }
-                if (s.includes("rate") || s.includes("fed") || s.includes("sofr")) {
-                  return "Simulates FOMC policy rate paths, overnight SOFR funding costs, and commercial real estate debt refinancing pressure.";
-                }
-                if (s.includes("tech") || s.includes("nasdaq") || s.includes("nvda") || s.includes("meta") || s.includes("amd")) {
-                  return "Evaluates hyperscaler AI infrastructure capex, semiconductor backlog strength, and earnings yield vs. 10-year Treasury rates.";
-                }
-                return `Live ${String(inspectedItem.symbol || "Market")} trajectory combining primary FRED macro baselines, sector breadth, and 10,000-path Monte Carlo probability bounds.`;
-              })()}
-            </p>
+            <div className="space-y-3">
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {getSignalView(inspectedItem).summary}
+              </p>
+              <div className="pt-2 border-t border-slate-700 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">
+                    📍 {geoCity}
+                  </span>
+                  <span className="text-[10px] text-slate-400">Click pill for full model →</span>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      { id: "18_24", label: "18–24" },
+                      { id: "25_34", label: "25–34" },
+                      { id: "35_49", label: "35–49" },
+                      { id: "50_plus", label: "50+" },
+                    ] as const
+                  ).map((ag) => (
+                    <button
+                      key={ag.id}
+                      type="button"
+                      onClick={() => setAgeRange(ag.id)}
+                      className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold transition ${ageRange === ag.id ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
+                    >
+                      {ag.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-slate-200 bg-slate-800/60 border border-slate-700 rounded-lg p-2.5 leading-relaxed">
+                  {getSignalView(inspectedItem).impact}
+                </p>
+              </div>
+            </div>
 
             <div className="flex items-center gap-2.5 pt-1">
               <button
@@ -606,9 +693,62 @@ function HypothesisTicker({
         </div>
       )}
 
+      {hoveredItem && !inspectedItem && position === "bottom" && (
+        <div
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => {
+            setHoveredItem(null);
+            setIsPaused(false);
+          }}
+          className="hidden sm:block fixed bottom-12 left-4 right-4 max-w-xl mx-auto z-40 rounded-2xl bg-slate-900/95 backdrop-blur-md border border-slate-700/90 text-slate-100 p-4 shadow-2xl space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono font-bold text-sky-400">
+                [{String(hoveredItem.symbol)}]
+              </span>
+              {hoveredItem.metric_badge && (
+                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-slate-300">
+                  {String(hoveredItem.metric_badge)}
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] font-mono text-sky-300">📍 {geoCity}</span>
+          </div>
+          <div className="text-[10px] text-slate-400">Click pill for full model →</div>
+          <p className="text-xs text-slate-200 leading-relaxed">
+            {getSignalView(hoveredItem).summary}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {(
+              [
+                { id: "18_24", label: "18–24" },
+                { id: "25_34", label: "25–34" },
+                { id: "35_49", label: "35–49" },
+                { id: "50_plus", label: "50+" },
+              ] as const
+            ).map((ag) => (
+              <button
+                key={ag.id}
+                type="button"
+                onClick={() => setAgeRange(ag.id)}
+                className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold transition ${ageRange === ag.id ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
+              >
+                {ag.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-slate-200 bg-slate-800/60 border border-slate-700 rounded-lg p-2.5 leading-relaxed">
+            {getSignalView(hoveredItem).impact}
+          </p>
+        </div>
+      )}
       <div
         onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
+        onMouseLeave={() => {
+          setIsPaused(false);
+          setHoveredItem(null);
+        }}
         onTouchStart={() => setIsPaused(true)}
         onTouchEnd={() => setTimeout(() => setIsPaused(false), 2000)}
         className={`${positionClasses} w-full overflow-hidden bg-slate-950 text-slate-100 border-slate-800 pt-2 select-none`}
@@ -635,7 +775,12 @@ function HypothesisTicker({
                 <button
                   key={`${item.symbol}-${idx}`}
                   type="button"
-                  onClick={() => setInspectedItem(item)}
+                  onMouseEnter={() => setHoveredItem(item)}
+                  onFocus={() => setHoveredItem(item)}
+                  onClick={() => {
+                    setHoveredItem(null);
+                    setInspectedItem(item);
+                  }}
                   className="inline-flex items-center gap-1.5 sm:gap-2 text-xs py-0.5 hover:text-indigo-300 active:scale-[0.98] transition whitespace-nowrap"
                 >
                   <span className="font-bold uppercase text-indigo-400">

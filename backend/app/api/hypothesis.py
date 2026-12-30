@@ -681,3 +681,102 @@ async def get_hypothesis_fallacy_feed(domain: str = "housing", limit: int = 3):
             json.dump(audited_items, f, indent=2)
 
     return {"domain": dom, "items": audited_items}
+
+_SIGNAL_BRIEF_CACHE: dict = {}
+
+from pydantic import BaseModel as _BaseModel
+
+class _SignalBriefReq(_BaseModel):
+    symbol: str
+    slug: str = ""
+    metric_badge: str = ""
+    label: str = ""
+    prob: int = 52
+    city: str = "US National"
+
+def _deterministic_age_geo_brief(req: _SignalBriefReq, b: dict) -> dict:
+    sym = req.symbol.strip()
+    badge = req.metric_badge or "Live Telemetry"
+    city = (req.city or "US National").strip() or "US National"
+    sofr = b.get("SOFR", 4.35)
+    mtg = b.get("MORTGAGE30US", 6.65)
+    cpi = b.get("CORE_GOODS_CPI", 0.4)
+    return {
+        "summary": (
+            f"{sym} ({badge}) measures how live price and borrowing pressures are spreading across retail (XRT), housing, energy, and credit—showing whether a shift is isolated or broad-based. "
+            f"Anchored to SOFR ({sofr}%), 30Y mortgages ({mtg}%), and Core Goods CPI ({cpi}%), it translates raw macro telemetry into local purchasing power in {city}."
+        ),
+        "age_geo_impacts": {
+            "18_24": f"In {city}, SOFR at {sofr}% and Core CPI at {cpi}% keep starter apartment rent renewals, entry-level hiring budgets, and auto/student loan rates elevated.",
+            "25_34": f"In {city}, {mtg}% 30-year mortgage rates widen the rent-vs-buy gap for first-time homebuyers while career mobility and cash savings yields stay sensitive to Fed policy.",
+            "35_49": f"In {city}, {mtg}% borrowing costs and {cpi}% goods inflation shape home equity lock-in, household childcare/retail budgets, and mid-career equity compensation.",
+            "50_plus": f"In {city}, {sofr}% short-term rates boost fixed-income and money-market yields while existing low-rate homeowners stay insulated from {mtg}% mortgage resets.",
+        },
+        "city": city,
+        "source": "deterministic",
+    }
+
+@router.post("/signal-brief")
+async def get_hypothesis_signal_brief(req: _SignalBriefReq):
+    city = (req.city or "US National").strip() or "US National"
+    ck = f"{req.symbol.upper()}:{req.metric_badge}:{req.prob}:{city.lower()}"
+    now = _time.time()
+    cached = _SIGNAL_BRIEF_CACHE.get(ck)
+    if cached and (now - cached[0]) < 900:
+        return cached[1]
+
+    try:
+        from app.services.concept_trees import _pull_live_baselines
+        b = await asyncio.to_thread(_pull_live_baselines)
+    except Exception:
+        b = {"SOFR": 4.35, "MORTGAGE30US": 6.65, "CORE_GOODS_CPI": 0.4, "SP500": 5950.0}
+
+    fallback = _deterministic_age_geo_brief(req, b)
+    try:
+        from app.core.agent_loop import _get_client
+        client = _get_client()
+        if client is None:
+            _SIGNAL_BRIEF_CACHE[ck] = (now, fallback)
+            return fallback
+
+        prompt = (
+            f"Translate this live TranslucentNow market signal into plain, everyday English for residents in {city}:\n"
+            f"Signal: {req.symbol} | Metric: {req.metric_badge} | Context: {req.label} | Model Lean: {req.prob}%\n"
+            f"Live Macro Baselines: S&P 500={b.get('SP500')}, SOFR={b.get('SOFR')}%, 30Y Mortgage={b.get('MORTGAGE30US')}%, Core Goods CPI={b.get('CORE_GOODS_CPI')}%\n\n"
+            "Return strict JSON with keys:\n"
+            '- "summary": 2 crisp sentences explaining what this signal shows and whether pressure is isolated or broad-based across retail (XRT), housing, energy, and credit.\n'
+            '- "age_geo_impacts": object with 4 keys ("18_24", "25_34", "35_49", "50_plus"), each 1–2 concise sentences explaining how these exact metrics impact that age group in ' + city + '.\n'
+            "Rules: Zero jargon without plain meaning, zero investment or betting advice (no buy/sell/hold)."
+        )
+        resp = await asyncio.wait_for(
+            client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {"role": "system", "content": "You are TranslucentNow AI ('Puts the math and truth first.'). Output valid JSON only."},
+                    {"role": "user", "content": prompt},
+                ],
+                response_format={"type": "json_object"},
+                temperature=0.25,
+                max_tokens=320,
+            ),
+            timeout=5.5,
+        )
+        parsed = json.loads(resp.choices[0].message.content or "{}")
+        if isinstance(parsed.get("summary"), str) and isinstance(parsed.get("age_geo_impacts"), dict):
+            impacts = parsed["age_geo_impacts"]
+            result = {
+                "summary": parsed["summary"].strip(),
+                "age_geo_impacts": {
+                    k: str(impacts.get(k) or fallback["age_geo_impacts"][k]).strip()
+                    for k in ("18_24", "25_34", "35_49", "50_plus")
+                },
+                "city": city,
+                "source": "openai",
+            }
+            _SIGNAL_BRIEF_CACHE[ck] = (now, result)
+            return result
+    except Exception:
+        pass
+
+    _SIGNAL_BRIEF_CACHE[ck] = (now, fallback)
+    return fallback
