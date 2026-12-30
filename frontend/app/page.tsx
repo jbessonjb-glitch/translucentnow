@@ -536,12 +536,12 @@ function HypothesisTicker({
                     [{String(inspectedItem.symbol)}]
                   </span>
                   {inspectedItem.metric_badge && (
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[11px] font-bold max-w-[185px] truncate">
                       {String(inspectedItem.metric_badge)}
                     </span>
                   )}
                   {typeof inspectedItem.prob === "number" && (
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[11px] font-bold shrink-0 whitespace-nowrap">
                       {inspectedItem.prob}% Signal
                     </span>
                   )}

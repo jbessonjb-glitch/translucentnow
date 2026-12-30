@@ -50,7 +50,7 @@ KEYWORD_RULES: list[tuple[Route, re.Pattern]] = [
     (Route.HOUSING, re.compile(r'\b(mortgage|rent|case-shiller|home prices|home price|housing|real estate|reit|foreclosure|zillow|redfin)\b')),
     (Route.FINANCE, re.compile(r'\b(stock|stocks|etf|bond|bonds|yield|fed|fomc|inflation|cpi|gdp|s&p|nasdaq|dow|equity|equities)\b')),
     (Route.BIAS, re.compile(r'\b(bias|framing|tone|media bias|fact-check|fact check)\b')),
-    (Route.METRO, re.compile(r'\b(metro|city|cities|denver|new york|los angeles|chicago|commute|transit)\b')),
+    (Route.METRO, re.compile(r'\b(metro|city|cities|denver|newark|new york|los angeles|chicago|miami|atlanta|dallas|seattle|san francisco|affordability|commute|transit)\b')),
 ]
 
 def fast_keyword_route(norm: str) -> Optional[Route]:
@@ -59,6 +59,8 @@ def fast_keyword_route(norm: str) -> Optional[Route]:
         if pattern.search(norm):
             matched_routes.add(route)
             if len(matched_routes) > 1:
+                if matched_routes == {Route.METRO, Route.HOUSING}:
+                    return Route.METRO
                 return None
     
     if len(matched_routes) == 1:
