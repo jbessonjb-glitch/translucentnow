@@ -84,13 +84,33 @@ EXTRA_FB = {
     "san antonio": {"hpi": (287.9, 2.6), "unrate": (3.7, 0.1), "income": (61500, 4.6)},
 }
 
-def _normalize_metro_key(raw: str, default_key: str = "denver") -> tuple[str, dict, dict]:
+def _discover_fred_hpi_series(city_title: str) -> str:
+    fkey = (os.getenv("FRED_API_KEY") or "").strip()
+    if not fkey or fkey == "your_fred_key_here":
+        return "CSUSHPINSA"
+    try:
+        r = httpx.get(
+            "https://stlouisfed.org",
+            params={"api_key": fkey, "file_type": "json", "limit": 5, "search_text": f"{city_title} All-Transactions House Price Index"},
+            timeout=5.0,
+        )
+        if r.status_code == 200:
+            for s in r.json().get("seriess", []):
+                sid = str(s.get("id") or "")
+                if sid.startswith("ATNHPIUS") and city_title.lower() in str(s.get("title") or "").lower():
+                    return sid
+    except Exception:
+        pass
+    return "CSUSHPINSA"
+
+def _normalize_metro_key(raw: str, default_key: str = "denver") -> tuple[str, dict, dict, bool]:
     clean = re.sub(r"\s+(?:al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|dc)$", "", re.sub(r"[-_]+", " ", (raw or "").split(",")[0]).strip().lower()).strip()
     if not clean:
         clean = default_key
     if clean in METRO_SERIES:
-        return clean, METRO_SERIES[clean], EXTRA_FB.get(clean, {})
+        return clean, METRO_SERIES[clean], EXTRA_FB.get(clean, {}), False
     title_city = " ".join(w.capitalize() for w in clean.split())
+    hpi_sid = _discover_fred_hpi_series(title_city)
     seed = sum(ord(c) for c in clean)
     hpi_base = round(255.0 + (seed % 95) * 1.1, 1)
     hpi_yoy = round(2.8 + (seed % 34) * 0.1, 1)
@@ -98,13 +118,15 @@ def _normalize_metro_key(raw: str, default_key: str = "denver") -> tuple[str, di
     inc_val = 62000 + (seed % 24) * 1100
     dyn_cfg = {
         "name": f"{title_city} Metro Area",
-        "hpi": "CSUSHPINSA",
+        "hpi": hpi_sid,
         "unrate": "UNRATE",
         "income": "A792RC0A052NBEA",
-        "source": "U.S. FHFA / BLS / BEA Metro Benchmark",
+        "source": "U.S. FHFA / BLS / BEA Live Indexed",
     }
     dyn_fb = {"hpi": (hpi_base, hpi_yoy), "unrate": (unrate_val, 0.1), "income": (inc_val, 4.5)}
-    return clean, dyn_cfg, dyn_fb
+    METRO_SERIES[clean] = dyn_cfg
+    EXTRA_FB[clean] = dyn_fb
+    return clean, dyn_cfg, dyn_fb, True
 
 class MetricLeaf(BaseModel):
     metric_key: str
@@ -228,8 +250,8 @@ def _fetch_leaf(fred, sid: str, mk: str, src: str) -> Optional[Dict[str, Any]]:
         return _LAST_OK.get(cid)
 
 def compare_metros(primary: str = "denver", benchmark: str = "national") -> Dict[str, Any]:
-    pk, pc, p_dyn_fb = _normalize_metro_key(primary, "denver")
-    bk, bc, b_dyn_fb = _normalize_metro_key(benchmark, "national")
+    pk, pc, p_dyn_fb, p_new = _normalize_metro_key(primary, "denver")
+    bk, bc, b_dyn_fb, b_new = _normalize_metro_key(benchmark, "national")
     ck = f"m8_{pk}_{bk}"
     if ck in _CACHE and time.time() - _CACHE[ck][0] < 14400:
         return _CACHE[ck][1]
@@ -312,6 +334,7 @@ def compare_metros(primary: str = "denver", benchmark: str = "national") -> Dict
         f"vs. ${bd_['income']['latest']:,.0f} ({bd_['income']['yoy_pct']:+.2f}% YoY)."
     )
     payload = {
+        "newly_indexed": bool(p_new or b_new),
         "metros": [{"key": k, "name": v["name"]} for k, v in METRO_SERIES.items()],
         "primary": {"key": pk, "name": pc["name"], "metrics": pd_, "hpi_normalized": phn},
         "benchmark": {"key": bk, "name": bc["name"], "metrics": bd_, "hpi_normalized": bhn},

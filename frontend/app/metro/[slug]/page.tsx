@@ -13,8 +13,8 @@ const METRO_PRESETS: Record<string, { primaryKey: string; benchmarkKey: string; 
     desc: "Compare Denver-Aurora-Centennial Home Price Index growth, BLS unemployment rate, and BEA per-capita income against the US national benchmark.",
   },
   "new-york-vs-new-jersey": {
-    primaryKey: "new_york",
-    benchmarkKey: "new_jersey",
+    primaryKey: "new york",
+    benchmarkKey: "new jersey",
     city: "New York, NY",
     peer: "New Jersey",
     title: "New York vs. New Jersey Home Prices, Unemployment & Income (2026) | TranslucentNow",

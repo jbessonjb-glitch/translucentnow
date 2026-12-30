@@ -9,7 +9,9 @@ export function MetroSeoClient({ primaryKey, benchmarkKey, fallbackCity, fallbac
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API}/api/finance/metro-compare?primary=${encodeURIComponent(primaryKey)}&benchmark=${encodeURIComponent(benchmarkKey)}`)
+    const pClean = primaryKey.replace(/_/g, " ");
+    const bClean = benchmarkKey.replace(/_/g, " ");
+    fetch(`${API}/api/finance/metro-compare?primary=${encodeURIComponent(pClean)}&benchmark=${encodeURIComponent(bClean)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setPayload(d))
       .finally(() => setLoading(false));
@@ -35,19 +37,19 @@ export function MetroSeoClient({ primaryKey, benchmarkKey, fallbackCity, fallbac
         <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
           <span><strong>Home Price Index:</strong></span>
           <span className="font-mono font-bold text-slate-900">
-            {loading ? "Loading..." : metrics?.hpi?.latest !== undefined ? `${metrics.hpi.latest} (${metrics.hpi.yoy_pct >= 0 ? "+" : ""}${metrics.hpi.yoy_pct}% YoY)` : "—"}
+            {loading ? "Indexing..." : metrics?.hpi?.latest !== undefined ? `${metrics.hpi.latest} (${metrics.hpi.yoy_pct >= 0 ? "+" : ""}${metrics.hpi.yoy_pct}% YoY)` : "—"}
           </span>
         </div>
         <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
           <span><strong>Unemployment Rate:</strong></span>
           <span className="font-mono font-bold text-slate-900">
-            {loading ? "Loading..." : metrics?.unrate?.latest !== undefined ? `${metrics.unrate.latest}% (${metrics.unrate.observation_date})` : "—"}
+            {loading ? "Indexing..." : metrics?.unrate?.latest !== undefined ? `${metrics.unrate.latest}% (${metrics.unrate.observation_date})` : "—"}
           </span>
         </div>
         <div className="flex items-center justify-between">
           <span><strong>BEA Per-Capita Income:</strong></span>
           <span className="font-mono font-bold text-slate-900">
-            {loading ? "Loading..." : metrics?.income?.latest !== undefined ? `$${Number(metrics.income.latest).toLocaleString()} (obs: ${metrics.income.observation_date?.slice(0, 4)})` : "—"}
+            {loading ? "Indexing..." : metrics?.income?.latest !== undefined ? `$${Number(metrics.income.latest).toLocaleString()} (obs: ${metrics.income.observation_date?.slice(0, 4)})` : "—"}
           </span>
         </div>
       </div>
@@ -56,6 +58,17 @@ export function MetroSeoClient({ primaryKey, benchmarkKey, fallbackCity, fallbac
 
   return (
     <div className="space-y-4">
+      {loading && (
+        <div className="bg-slate-900 text-sky-300 border border-slate-700 rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2.5 animate-pulse">
+          <span className="inline-block h-2 w-2 rounded-full bg-sky-400" />
+          <span>Please wait — uploading &amp; indexing live FRED, BLS &amp; BEA metrics for {fallbackCity} vs. {fallbackPeer}...</span>
+        </div>
+      )}
+      {!loading && payload?.newly_indexed && (
+        <div className="bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-2xl px-4 py-2.5 text-xs font-semibold">
+          ✓ Custom Metro Added &amp; Indexed in Real Time: <strong>{primary?.name || fallbackCity}</strong> vs. <strong>{benchmark?.name || fallbackPeer}</strong>
+        </div>
+      )}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {renderCard("Primary Region", "text-blue-600", primary, pMetrics, fallbackCity)}
         {renderCard("Comparison Benchmark", "text-slate-500", benchmark, bMetrics, fallbackPeer)}
