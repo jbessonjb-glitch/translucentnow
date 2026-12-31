@@ -86,68 +86,31 @@ def _parse_rankings(data):
     return out
 
 async def _get_ollama_summary(headlines, league_name):
-    if not headlines: return f"It's a quiet news day for the {league_name}."
-    prompt = f"Here are the latest headlines for the {league_name}:\n"
-    for h in headlines[:5]:
-        prompt += f"- {h['title']}\n"
-    prompt += """
-Write a 2-sentence conversational summary for a casual fan based ONLY on these headlines. 
-Be specific. Mention actual teams, players, or events if they appear in the text. 
-CRITICAL: Do not use generic sports cliches like 'injury bug', 'postseason push', or 'hot stove' unless the headlines explicitly mention injuries, playoffs, or trades. If the news is boring, just say it's a quiet day.
-"""
-    payload = {"model": "llama3", "prompt": prompt, "stream": False}
+    if not headlines:
+        return f"Quiet news cycle across {league_name}; live standings and schedules remain active."
+    top_titles = [h.get("title", "").strip() for h in headlines[:3] if h.get("title")]
     try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post("http://localhost:11434/api/generate", json=payload)
-            if resp.status_code == 200:
-                return resp.json().get("response", "").strip()
+        from app.core.agent_loop import _get_client
+        client = _get_client()
+        if client is not None and top_titles:
+            resp = await asyncio.wait_for(
+                client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[
+                        {"role": "system", "content": "Write a crisp 2-sentence sports briefing based strictly on the provided headlines."},
+                        {"role": "user", "content": f"League: {league_name}\nHeadlines:\n" + "\n".join(f"- {t}" for t in top_titles)},
+                    ],
+                    temperature=0.2,
+                    max_tokens=120,
+                ),
+                timeout=4.0,
+            )
+            txt = (resp.choices[0].message.content or "").strip()
+            if txt:
+                return txt
     except Exception:
         pass
-    return f"Latest buzz: {headlines[0]['title']}"
-
-def _extract_team_drivers(standings_list, headlines):
-    drivers = []
-    if not headlines: return drivers
-    team_map = {}
-    for t in standings_list:
-        name = t.get("team", "").lower()
-        team_map[name] = t.get("record", "")
-        parts = name.split()
-        if len(parts) > 1: team_map[parts[-1]] = t.get("record", "")
-            
-    for h in headlines[:6]:
-        title = h.get("title", "")
-        if not title: continue
-        name_match = re.search(r'\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b', title)
-        if name_match:
-            player_name = name_match.group(1)
-            matched_team = "League Focus"
-            matched_record = ""
-            title_lower = title.lower()
-            for team_key, record in team_map.items():
-                if team_key in title_lower:
-                    for t in standings_list:
-                        if team_key in t.get("team", "").lower() or t.get("team", "").lower().endswith(team_key):
-                            matched_team = t.get("team", "")
-                            matched_record = record
-                            break
-                    if matched_team != "League Focus": break
-            drivers.append({"team": matched_team, "record": matched_record, "player": player_name, "context": title})
-            
-    seen = set()
-    unique_drivers = []
-    for d in drivers:
-        if d["player"] not in seen and len(d["player"]) > 3:
-            seen.add(d["player"])
-            unique_drivers.append(d)
-    return unique_drivers[:4]
-
-def _parse_headlines(data, limit):
-    out = []
-    if not isinstance(data, dict): return out
-    for a in (data.get("articles") or [])[:limit]:
-        out.append({"title": a.get("headline", ""), "link": (a.get("links", {}).get("web", {}) or {}).get("href", ""), "source": "ESPN"})
-    return out
+    return f"Top {league_name} developments: " + "; ".join(top_titles[:2]) + "."
 
 async def get_trending():
     cached = _cache_get("trending", 1800)

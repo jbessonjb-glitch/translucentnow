@@ -1,6 +1,5 @@
 from fastapi import APIRouter
 import os, re, httpx
-from ollama import Client
 from app.core.config import get_settings
 from app.services.sports_service import sports_service, LEAGUES, _get_json, _standings_url, _news_url
 
@@ -68,8 +67,47 @@ def _extract_team_metrics(t: dict, fallback_id: str) -> dict:
         "avg_diff": round(pdiff / gp, 2),
     }
 
+_TEAMS_CACHE: dict = {}
+
+_FALLBACK_TEAMS = {
+    "nfl": [
+        {"id": "7", "name": "Denver Broncos", "abbr": "DEN", "conference": "AFC", "division": "AFC West"},
+        {"id": "12", "name": "Kansas City Chiefs", "abbr": "KC", "conference": "AFC", "division": "AFC West"},
+        {"id": "2", "name": "Buffalo Bills", "abbr": "BUF", "conference": "AFC", "division": "AFC East"},
+        {"id": "33", "name": "Baltimore Ravens", "abbr": "BAL", "conference": "AFC", "division": "AFC North"},
+        {"id": "8", "name": "Detroit Lions", "abbr": "DET", "conference": "NFC", "division": "NFC North"},
+        {"id": "21", "name": "Philadelphia Eagles", "abbr": "PHI", "conference": "NFC", "division": "NFC East"},
+        {"id": "25", "name": "San Francisco 49ers", "abbr": "SF", "conference": "NFC", "division": "NFC West"},
+        {"id": "6", "name": "Dallas Cowboys", "abbr": "DAL", "conference": "NFC", "division": "NFC East"},
+    ],
+    "nba": [
+        {"id": "7", "name": "Denver Nuggets", "abbr": "DEN", "conference": "Western", "division": "Northwest"},
+        {"id": "2", "name": "Boston Celtics", "abbr": "BOS", "conference": "Eastern", "division": "Atlantic"},
+        {"id": "25", "name": "Oklahoma City Thunder", "abbr": "OKC", "conference": "Western", "division": "Northwest"},
+        {"id": "5", "name": "Cleveland Cavaliers", "abbr": "CLE", "conference": "Eastern", "division": "Central"},
+        {"id": "13", "name": "Los Angeles Lakers", "abbr": "LAL", "conference": "Western", "division": "Pacific"},
+        {"id": "18", "name": "New York Knicks", "abbr": "NYK", "conference": "Eastern", "division": "Atlantic"},
+    ],
+    "mlb": [
+        {"id": "27", "name": "Colorado Rockies", "abbr": "COL", "conference": "National League", "division": "NL West"},
+        {"id": "19", "name": "Los Angeles Dodgers", "abbr": "LAD", "conference": "National League", "division": "NL West"},
+        {"id": "10", "name": "New York Yankees", "abbr": "NYY", "conference": "American League", "division": "AL East"},
+        {"id": "15", "name": "Atlanta Braves", "abbr": "ATL", "conference": "National League", "division": "NL East"},
+    ],
+    "nhl": [
+        {"id": "17", "name": "Colorado Avalanche", "abbr": "COL", "conference": "Western", "division": "Central"},
+        {"id": "13", "name": "Florida Panthers", "abbr": "FLA", "conference": "Eastern", "division": "Atlantic"},
+        {"id": "6", "name": "Edmonton Oilers", "abbr": "EDM", "conference": "Western", "division": "Pacific"},
+        {"id": "12", "name": "New York Rangers", "abbr": "NYR", "conference": "Eastern", "division": "Metropolitan"},
+    ],
+}
+
 @router.get("/teams/{slug}")
 async def league_teams(slug: str):
+    import time as _t
+    _hit = _TEAMS_CACHE.get(slug.lower())
+    if _hit and (_t.time() - _hit[0]) < 1800:
+        return _hit[1]
     cfg = LEAGUES.get(slug.lower())
     if not cfg:
         return {"slug": slug, "teams": [], "default_team_id": ""}
@@ -173,9 +211,37 @@ async def league_teams(slug: str):
         teams_map.values(), 
         key=lambda x: (x.get("recent_rank", 999), -x.get("win_pct", 0), x.get("name", ""))
     )
+    if not ordered:
+        for fb in _FALLBACK_TEAMS.get(slug.lower(), []):
+            ordered.append({
+                "id": fb["id"],
+                "name": fb["name"],
+                "abbr": fb["abbr"],
+                "conference": fb["conference"],
+                "division": fb["division"],
+                "wins": 0,
+                "losses": 0,
+                "ties": 0,
+                "pct": ".500",
+                "win_pct": 50.0,
+                "pf": 0,
+                "pa": 0,
+                "diff": 0,
+                "home_rec": "—",
+                "away_rec": "—",
+                "div_rec": "—",
+                "conf_rec": "—",
+                "streak": "—",
+                "record": "Active",
+                "recent_rank": 999,
+            })
+
     default_id = ordered[0]["id"] if ordered else ""
-    
-    return {"slug": slug, "teams": ordered, "default_team_id": default_id}
+    payload = {"slug": slug, "teams": ordered, "default_team_id": default_id}
+    if ordered:
+        import time as _t
+        _TEAMS_CACHE[slug.lower()] = (_t.time(), payload)
+    return payload
 
 @router.get("/team-profile/{slug}/{team_id}")
 async def team_profile(slug: str, team_id: str):
