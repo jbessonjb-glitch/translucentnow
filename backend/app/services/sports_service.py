@@ -112,6 +112,27 @@ async def _get_ollama_summary(headlines, league_name):
         pass
     return f"Top {league_name} developments: " + "; ".join(top_titles[:2]) + "."
 
+def _parse_headlines(data, limit=10):
+    out = []
+    if not isinstance(data, dict):
+        return out
+    for a in (data.get("articles") or [])[:limit]:
+        title = (a.get("headline") or a.get("title") or "").strip()
+        if not title:
+            continue
+        link = ((a.get("links") or {}).get("web") or {}).get("href") or ""
+        source = a.get("source") or "ESPN"
+        out.append({"title": title, "link": link, "source": source})
+    return out
+
+def _extract_team_drivers(records, headlines):
+    drivers = []
+    for r in (records or [])[:4]:
+        drivers.append({"label": r.get("team", "Team"), "detail": f"Record / Rank: {r.get('record', 'Active')}"})
+    for h in (headlines or [])[:3]:
+        drivers.append({"label": "Wire Catalyst", "detail": h.get("title", "")})
+    return drivers
+
 async def get_trending():
     cached = _cache_get("trending", 1800)
     if cached: return cached

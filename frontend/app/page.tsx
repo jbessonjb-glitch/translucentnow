@@ -1701,7 +1701,8 @@ export default function AppPage() {
                     .sort((a: any, b: any) => Number(b?.bias_score || 0) - Number(a?.bias_score || 0));
                   if (matches.length === 0) return null;
                   const topSlice = matches.slice(0, Math.min(3, matches.length));
-                  const chosen = topSlice[threeHourBucket % topSlice.length];
+                  const safeBucket = Number.isFinite(Number(threeHourBucket)) ? Math.abs(Math.floor(Number(threeHourBucket))) : 0;
+                  const chosen = topSlice[safeBucket % topSlice.length] || topSlice[0];
                   return { domainLabel, article: chosen };
                 };
 
@@ -1721,7 +1722,7 @@ export default function AppPage() {
                       `${a.category || ""} ${a.title || ""}`
                     )
                   ),
-                ].filter(Boolean) as Array<{ domainLabel: string; article: any }>;
+                ].filter((x): x is { domainLabel: string; article: any } => Boolean(x && x.article && x.article.title));
 
                 if (picks.length === 0) return null;
 
