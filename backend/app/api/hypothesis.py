@@ -189,7 +189,7 @@ def _build_ticker_catalyst(sym: str, info: dict, sector_name: str, articles: lis
     return pct_label, f"{price_prefix}{default_driver}"
 
 @router.get("/analyze/{topic}")
-async def analyze_topic(topic: str, city: str = "US National", db: AsyncSession = Depends(get_db)):
+async def analyze_topic(topic: str, city: str = "US National"):
     slug_key = f"{topic.strip().lower()}_{(city or 'US National').strip().lower()}"
     cached_entry = _ANALYZE_TOPIC_CACHE.get(slug_key)
     if cached_entry and (time.time() - cached_entry[0]) < 180:

@@ -154,7 +154,7 @@ function UploadForm({ token, role }: { token: string | null; role: string | null
     finally { setIsSubmitting(false); }
   };
 
-  if (!token) return <Card><CardContent className="py-12 text-center"><p className="text-slate-500">Please log in as a Journalist or Freelancer.</p></CardContent></Card>;
+  
 
   return (
     <div className="grid md:grid-cols-2 gap-6">
@@ -288,7 +288,7 @@ function HypothesisDashboard({ token }: { token: string | null }) {
     }
   };
 
-  if (!token) return <div className="p-8 text-center text-slate-500 border rounded">Please log in to access TranslucentNow Hypothesis.</div>;
+  
 
   const prob = analysis?.probability_positive || 50;
   const statusColor = prob >= 70 ? "bg-emerald-500" : prob >= 55 ? "bg-blue-500" : prob >= 45 ? "bg-amber-500" : "bg-red-500";
@@ -356,7 +356,7 @@ function SportsIntelligence({ token, externalLeague }: { token: string | null; e
     fetch(`${API}/api/sports/deepdive/${sel}`).then(r=>r.ok?r.json():null).then(setDive).finally(()=>setLoading(false));
   }, [sel, token]);
 
-  if (!token) return <div className="p-8 text-center text-slate-500 border rounded">Log in to view Sports Intelligence.</div>;
+  
 
   return (
     <div className="space-y-5">
