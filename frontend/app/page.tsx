@@ -191,7 +191,8 @@ function UploadForm({ token, role }: { token: string | null; role: string | null
         <CardContent>
           {!result && !isSubmitting && <div className="text-center text-slate-500 py-12">Submit to see results here.</div>}
           {isSubmitting && <div className="text-center text-slate-500 py-12 animate-pulse">Saving and analyzing...</div>}
-          {result && (
+          {result?.detail && (<div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">{String(result.detail)}</div>)}
+                {result && result.bias_analysis && (
             <div className="space-y-4">
               <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
                 <p className="text-sm text-green-800 font-medium">✅ {role === "journalist" ? "Article saved!" : "Gig posted!"}</p>
@@ -1847,24 +1848,24 @@ export default function AppPage() {
                     <div className="p-4 bg-slate-100 rounded-lg">
                       <h3 className="font-semibold mb-2">Bias Risk Score</h3>
                       <div className="flex items-center gap-4">
-                        <span className={`text-3xl font-bold ${result.bias_analysis.risk_level === "HIGH" ? "text-red-600" : result.bias_analysis.risk_level === "MEDIUM" ? "text-yellow-600" : "text-green-600"}`}>{result.bias_analysis.bias_risk_score}/100</span>
-                        <span className="text-sm font-medium px-2 py-1 rounded bg-white border">{result.bias_analysis.risk_level} RISK</span>
+                        <span className={`text-3xl font-bold ${result?.bias_analysis?.risk_level === "HIGH" ? "text-red-600" : result?.bias_analysis?.risk_level === "MEDIUM" ? "text-yellow-600" : "text-green-600"}`}>{result.bias_analysis.bias_risk_score}/100</span>
+                        <span className="text-sm font-medium px-2 py-1 rounded bg-white border">{result?.bias_analysis?.risk_level} RISK</span>
                       </div>
                     </div>
-                    <div><p className="text-sm text-slate-600">Subjectivity: {result.bias_analysis.subjectivity_score} (0.0 = Objective, 1.0 = Subjective)</p><p className="text-sm text-slate-600">Polarity: {result.bias_analysis.polarity_score} (-1.0 = Negative, 1.0 = Positive)</p></div>
+                    <div><p className="text-sm text-slate-600">Subjectivity: {result?.bias_analysis?.subjectivity_score} (0.0 = Objective, 1.0 = Subjective)</p><p className="text-sm text-slate-600">Polarity: {result?.bias_analysis?.polarity_score} (-1.0 = Negative, 1.0 = Positive)</p></div>
                     {result.bias_analysis.flagged_subjective_phrases?.length > 0 && (
                       <div><h3 className="font-semibold mb-2 text-red-600">Flagged Phrases</h3><div className="flex flex-wrap gap-2">{result.bias_analysis.flagged_subjective_phrases.map((phrase: string, idx: number) => (<span key={idx} className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">{phrase}</span>))}</div></div>
                     )}
-                    {result.bias_analysis.detected_sector && (
+                    {result?.bias_analysis?.detected_sector && (
                       <div className="text-xs text-slate-600">
-                        <span className="font-semibold text-slate-800">Detected Journalism Beat:</span> {result.bias_analysis.detected_sector}
+                        <span className="font-semibold text-slate-800">Detected Journalism Beat:</span> {result?.bias_analysis?.detected_sector}
                       </div>
                     )}
-                    {result.bias_analysis.action_verbs?.length > 0 && (
+                    {result?.bias_analysis?.action_verbs?.length > 0 && (
                       <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/70 space-y-2">
                         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Action-Verb Escalation & Dual Framing</h3>
                         <div className="space-y-1.5">
-                          {result.bias_analysis.action_verbs.map((v: any, idx: number) => (
+                          {result?.bias_analysis?.action_verbs.map((v: any, idx: number) => (
                             <div key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs bg-white p-2 rounded border border-slate-100">
                               <div>
                                 <span className="font-bold text-slate-900">"{v.verb}"</span>

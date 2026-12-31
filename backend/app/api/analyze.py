@@ -34,11 +34,10 @@ class AnalyzeResponse(BaseModel):
 def _run_full_pipeline(content: str, use_llm: bool, scenario_type: str, title: str | None = None) -> AnalyzeResponse:
     bias_analysis = bias_detector.analyze_text(content)
     llm_analysis = llm_bias_detector.analyze_with_llm(content) if use_llm else None
-    hypothetical_analysis = hypothetical_analyzer.analyze_hypothetical(content, scenario_type or "general")
     return AnalyzeResponse(
         bias_analysis=bias_analysis,
         llm_analysis=llm_analysis,
-        hypothetical_analysis=hypothetical_analysis,
+        hypothetical_analysis=None,
         extracted_title=title)
 
 
