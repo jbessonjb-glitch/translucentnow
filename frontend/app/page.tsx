@@ -1847,12 +1847,17 @@ export default function AppPage() {
               <CardContent>
                 {!result && !isAnalyzing && <div className="text-center text-slate-500 py-12">Enter text and click "Analyze"</div>}
                 {isAnalyzing && <div className="text-center text-slate-500 py-12 animate-pulse">Running NLP models...</div>}
-                {result && (
+                {result?.detail && (
+                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium mb-3">
+                    {String(result.detail)}
+                  </div>
+                )}
+                {result && result.bias_analysis && (
                   <div className="space-y-4">
                     <div className="p-4 bg-slate-100 rounded-lg">
                       <h3 className="font-semibold mb-2">Bias Risk Score</h3>
                       <div className="flex items-center gap-4">
-                        <span className={`text-3xl font-bold ${result?.bias_analysis?.risk_level === "HIGH" ? "text-red-600" : result?.bias_analysis?.risk_level === "MEDIUM" ? "text-yellow-600" : "text-green-600"}`}>{result.bias_analysis.bias_risk_score}/100</span>
+                        <span className={`text-3xl font-bold ${result?.bias_analysis?.risk_level === "HIGH" ? "text-red-600" : result?.bias_analysis?.risk_level === "MEDIUM" ? "text-yellow-600" : "text-green-600"}`}>{result?.bias_analysis?.bias_risk_score}/100</span>
                         <span className="text-sm font-medium px-2 py-1 rounded bg-white border">{result?.bias_analysis?.risk_level} RISK</span>
                       </div>
                     </div>
