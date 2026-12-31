@@ -39,14 +39,12 @@ def _run_full_pipeline(content: str, use_llm: bool, scenario_type: str, title: s
         bias_analysis=bias_analysis,
         llm_analysis=llm_analysis,
         hypothetical_analysis=hypothetical_analysis,
-        extracted_title=title,
-    )
+        extracted_title=title)
 
 
 @router.post("/text", response_model=AnalyzeResponse)
 async def analyze_text(
-    request: AnalyzeRequest,
-):
+    request: AnalyzeRequest):
     if not request.text or len(request.text.strip()) < 10:
         raise HTTPException(status_code=400, detail="Text too short for analysis")
     return _run_full_pipeline(request.text, request.use_llm, request.scenario_type or "general")
@@ -54,8 +52,7 @@ async def analyze_text(
 
 @router.post("/url", response_model=AnalyzeResponse)
 async def analyze_url(
-    request: AnalyzeUrlRequest,
-):
+    request: AnalyzeUrlRequest):
     url = (request.url or "").strip()
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="Invalid URL")

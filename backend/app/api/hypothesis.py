@@ -76,8 +76,7 @@ def _fetch_topic_rss_supplement(query_str: str, max_items: int = 16) -> list:
         resp = requests.get(
             url,
             timeout=6,
-            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"},
-        )
+            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"})
         feed = feedparser.parse(resp.text if resp.ok else url)
         for e in (feed.entries or list())[:max_items]:
             raw_t = (e.get("title") or "").strip()
@@ -202,7 +201,7 @@ async def analyze_topic(topic: str, city: str = "US National"):
         all_articles = list()
 
     slug = topic.strip().lower()
-    cfg = _TOPIC_MAP.get(slug, {"name": topic.capitalize(), "slug": slug, "cat": "Economy", "base": "economy", "tickers": ["SPY", "QQQ", "TLT", "GLD"], "q": slug, "kw": (slug,), "description": ""})
+    cfg = _TOPIC_MAP.get(slug, {"name": topic.capitalize(), "slug": slug, "cat": "Economy", "base": "economy", "tickers": ["SPY", "QQQ", "TLT", "GLD"], "q": slug, "kw": (slug), "description": ""})
     excluded = {"sports", "entertainment & books", "arts, indie & live"}
     non_sports = [a for a in all_articles if (a.get("category") or "").lower() not in excluded]
 
@@ -246,8 +245,7 @@ async def analyze_topic(topic: str, city: str = "US National"):
             filtered,
             slug,
             market_data,
-            individual_stocks,
-        )
+            individual_stocks)
         if isinstance(res, dict):
             if individual_stocks:
                 sorted_syms = sorted(individual_stocks.items(), key=lambda kv: kv[1].get("change_pct", 0), reverse=True)
@@ -474,8 +472,7 @@ def _build_age_geo_impacts(
     metric_badge: str,
     prob: int,
     label: str,
-    city: str = "US National",
-) -> dict:
+    city: str = "US National") -> dict:
     city_clean = (city or "US National").strip()[:50] or "US National"
     ck = (topic_or_sym.upper(), metric_badge.upper(), city_clean.lower(), prob // 5)
     hit = _AGE_GEO_CACHE.get(ck)
@@ -552,8 +549,7 @@ def _build_age_geo_impacts(
                     "response_format": {"type": "json_object"},
                     "temperature": 0.25,
                 },
-                timeout=5.0,
-            )
+                timeout=5.0)
             if r.status_code == 200:
                 parsed = json.loads(r.json()["choices"][0]["message"]["content"])
                 if parsed.get("plain_english"):
@@ -577,16 +573,14 @@ async def explain_ticker_signal(
     metric_badge: str = "",
     prob: int = 55,
     label: str = "",
-    city: str = "US National",
-):
+    city: str = "US National"):
     res = await asyncio.to_thread(
         _build_age_geo_impacts,
         (symbol or "S&P 500").strip()[:40],
         (metric_badge or "").strip()[:40],
         prob,
         label,
-        city,
-    )
+        city)
     return {
         "explanation": res["plain_english"],
         "age_geo_impacts": res["age_geo_impacts"],
@@ -757,10 +751,8 @@ async def get_hypothesis_signal_brief(req: _SignalBriefReq):
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.25,
-                max_tokens=320,
-            ),
-            timeout=5.5,
-        )
+                max_tokens=320),
+            timeout=5.5)
         parsed = json.loads(resp.choices[0].message.content or "{}")
         if isinstance(parsed.get("summary"), str) and isinstance(parsed.get("age_geo_impacts"), dict):
             impacts = parsed["age_geo_impacts"]

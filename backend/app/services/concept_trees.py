@@ -147,18 +147,15 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                                     ConceptNode(id="idx-fi", name="Fixed Income (Bonds)", node_type="child", metric_name="Yield to Maturity (%) & Duration (Yrs)", live_value=f"10Y Treasury: {b['DGS10']}%"),
                                     ConceptNode(id="idx-re", name="Real Estate & Housing", node_type="child", metric_name="Repeat-Sales Index Points & Cap Rate (%)", live_value=f"Case-Shiller: {b['CS_INDEX']} | 30Y Mtg: {b['MORTGAGE30US']}%"),
                                     ConceptNode(id="idx-fx", name="Commodities & FX", node_type="child", metric_name="Spot Price ($) & FX Pair Rate", live_value="Tracked via S&P GSCI & DXY"),
-                                ],
-                            ),
+                                ]),
                             ConceptNode(
                                 id="idx-weight",
                                 name="Weighting Math",
                                 node_type="parent",
                                 children=[
                                     ConceptNode(id="idx-meth", name="Methodology Rules", node_type="child", metric_name="Cap / Price / Equal Weighting (%)", live_value="Float-Adjusted Cap Weight"),
-                                ],
-                            ),
-                        ],
-                    ),
+                                ]),
+                        ]),
                     ConceptNode(
                         id="idx-trad",
                         name="Tradability (Proxy Vehicles — Indirect)",
@@ -166,8 +163,7 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                         children=[
                             ConceptNode(id="idx-etf", name="ETFs & Mutual Funds", node_type="child", metric_name="Expense Ratio (%) & AUM ($)", live_value=f"Retail ETF (XRT): ${b['XRT_PRICE']}"),
                             ConceptNode(id="idx-rep", name="Benchmark Replication", node_type="child", metric_name="Tracking Error (bps)", live_value="1–5 bps"),
-                        ],
-                    ),
+                        ]),
                     ConceptNode(
                         id="idx-basis",
                         name="Pricing Basis & Hours & Expiration",
@@ -175,10 +171,8 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                         children=[
                             ConceptNode(id="idx-spot", name="Spot Valuation (Cash Session)", node_type="child", metric_name="Live Index Level (Points) • 6.5 hrs/day", live_value=f"{b['SP500']:,.2f} pts (9:30 AM–4:00 PM ET)"),
                             ConceptNode(id="idx-life", name="Perpetual Lifecycle", node_type="child", metric_name="Rebalance Frequency & Turnover (%)", live_value="Quarterly Rebalance"),
-                        ],
-                    ),
-                ],
-            ),
+                        ]),
+                ]),
             ConceptNode(
                 id="index-futures",
                 name="2. Index Futures (Derivative Contract)",
@@ -192,16 +186,14 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                         children=[
                             ConceptNode(id="fut-mult", name="Sizing (Contract Multiplier)", node_type="child", metric_name="$ per Index Point", live_value="$50 × E-mini S&P 500"),
                             ConceptNode(id="fut-tick", name="Minimum Increment", node_type="child", metric_name="Tick Size (Points) & Tick Value ($)", live_value="0.25 pts = $12.50/tick"),
-                        ],
-                    ),
+                        ]),
                     ConceptNode(
                         id="fut-trad",
                         name="Tradability (Direct Exchange Access)",
                         node_type="dimension",
                         children=[
                             ConceptNode(id="fut-depth", name="Market Depth & Margin", node_type="child", metric_name="Daily Volume, Open Interest & Initial Margin ($)", live_value="CME Globex Direct"),
-                        ],
-                    ),
+                        ]),
                     ConceptNode(
                         id="fut-carry",
                         name="Pricing Basis (Cost of Carry / Fair Value)",
@@ -209,20 +201,16 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                         children=[
                             ConceptNode(id="fut-spread", name="Spot-Futures Divergence", node_type="child", metric_name="Basis Spread (Futures − Spot Points)", live_value=f"{basis:+.2f} pts (ES {b['ES_FUT']:,.0f} vs Spot {b['SP500']:,.0f})"),
                             ConceptNode(id="fut-sofr", name="Financing Inputs (SOFR Carry)", node_type="child", metric_name="Risk-Free Rate (SOFR %) − Dividend Yield (%)", live_value=f"Live SOFR: {b['SOFR']}% → Post-Shock: {new_sofr}%"),
-                        ],
-                    ),
+                        ]),
                     ConceptNode(
                         id="fut-exp",
                         name="Trading Hours & Fixed Quarterly Cycle",
                         node_type="dimension",
                         children=[
                             ConceptNode(id="fut-globex", name="Electronic Window & Rollover", node_type="child", metric_name="23 hrs/day Sun–Fri • DTE & Calendar Spread", live_value="Mar / Jun / Sep / Dec Cycle"),
-                        ],
-                    ),
-                ],
-            ),
-        ],
-    )
+                        ]),
+                ]),
+        ])
 
     cre_tree = ConceptNode(
         id="cre-consumer-transmission",
@@ -240,8 +228,7 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                 children=[
                     ConceptNode(id="cre-sofr", name="Refinancing Cost Shock (Benchmark & Spreads)", node_type="child", metric_name="SOFR (%) + CRE Credit Spread (bps)", live_value=f"SOFR {new_sofr}% + {cre_spread_bps} bps spread", lag_months=0, pass_through_rate=0.85),
                     ConceptNode(id="cre-dscr", name="Debt Service Coverage & Cap Rates", node_type="child", metric_name="DSCR Ratio (x), LTV (%) & Retail/Industrial Cap Rate (%)", live_value=f"REIT Yield: {b['VNQ_YIELD']}% | Tighter DSCR", lag_months=0, pass_through_rate=0.85),
-                ],
-            ),
+                ]),
             ConceptNode(
                 id="cre-b2",
                 name="2. Landlord Rent & Lease Pass-Through (Midstream Squeeze)",
@@ -252,8 +239,7 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                 children=[
                     ConceptNode(id="cre-nnn", name="Prime Retail & Triple-Net (NNN) Pass-Through", node_type="child", metric_name="Asking Rent ($/sq ft), Renewal Spread (%) & CAM/Tax ($/sq ft)", live_value=f"Est. +{rent_lift_pct}% lease escalation", lag_months=1, pass_through_rate=0.70),
                     ConceptNode(id="cre-ind", name="Fulfillment & Warehousing (Logistics)", node_type="child", metric_name="Industrial Rent Growth (%) & Vacancy Rate (%)", live_value=f"Est. +{round(rent_lift_pct * 1.25, 2)}% Industrial Rent | ~6.2% Vacancy", lag_months=1, pass_through_rate=0.70),
-                ],
-            ),
+                ]),
             ConceptNode(
                 id="cre-b3",
                 name="3. Retailer Margin Compression (Absorption vs. Pass-Through)",
@@ -264,8 +250,7 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                 children=[
                     ConceptNode(id="cre-occ", name="Occupancy Cost Ratio & Profit Buffer", node_type="child", metric_name="Total Rent ÷ Gross Revenue (%) & Operating Margin (bps)", live_value=f"+{occ_pressure_bps} bps occupancy cost pressure", lag_months=2, pass_through_rate=retailer_passthrough),
                     ConceptNode(id="cre-elast", name="Pricing Strategy & Inventory Turnover", node_type="child", metric_name="Price Elasticity Score & Inventory Turnover (x)", live_value=f"Elasticity: {round(-0.75 - (1.0 - retailer_passthrough) * 0.9, 2)} | Turnover: 4.8x", lag_months=2, pass_through_rate=retailer_passthrough),
-                ],
-            ),
+                ]),
             ConceptNode(
                 id="cre-b4",
                 name="4. Consumer Price Hikes & Index Feedback (Downstream Outcome)",
@@ -276,10 +261,8 @@ def build_concept_trees(rate_shock_bps: int = 25, retailer_passthrough: float = 
                 children=[
                     ConceptNode(id="cre-cpi", name="Shelf Inflation & Stealth Shrinkflation", node_type="child", metric_name="Core Goods CPI (%), Unit Size (%) & Delivery Fees ($)", live_value=f"Core Goods CPI: {b['CORE_GOODS_CPI']}% → {proj_core_goods_cpi}% (+{shelf_cpi_lift}%)", lag_months=3, pass_through_rate=1.0),
                     ConceptNode(id="cre-fb", name="Consumer Trade-Down & Index/Futures Feedback", node_type="child", metric_name="Same-Store Sales (%), Retail Weight (%) & Futures Basis", live_value=f"XRT ${b['XRT_PRICE']} | Basis {basis:+.2f} pts", lag_months=3, pass_through_rate=1.0),
-                ],
-            ),
-        ],
-    )
+                ]),
+        ])
 
     forecast_3m = [
         {"month": "Month 0 (Immediate)", "stage": "SOFR & CRE Debt Reset", "lag_months": 0, "pass_through_pct": 85, "metric_delta": f"SOFR +{rate_shock_bps} bps ({new_sofr}%)", "index_impact": round(shock_pct * 100, 1)},

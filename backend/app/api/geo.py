@@ -31,8 +31,7 @@ async def get_current_location(request: Request):
         async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(
                 target,
-                params={"fields": "status,city,region,regionName,country,lat,lon"},
-            )
+                params={"fields": "status,city,region,regionName,country,lat,lon"})
             response.raise_for_status()
             data = response.json()
             if data.get("status") == "success" and data.get("lat") is not None:

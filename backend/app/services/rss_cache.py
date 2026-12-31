@@ -27,7 +27,7 @@ class RSSCache:
     def get_cached_articles(self, category: str, max_age_hours: int = 1) -> Optional[List[Dict]]:
         conn = sqlite3.connect(RSS_CACHE_DB)
         c = conn.cursor()
-        c.execute("SELECT articles, cached_at FROM rss_cache WHERE category = ?", (category,))
+        c.execute("SELECT articles, cached_at FROM rss_cache WHERE category = ?", (category))
         row = c.fetchone()
         conn.close()
         

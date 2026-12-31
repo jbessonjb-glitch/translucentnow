@@ -57,9 +57,7 @@ def log_macro_snapshot(baselines: dict, shock_bps: int, passthrough: float, proj
                 snap_date, now.isoformat(),
                 baselines.get("SOFR"), baselines.get("DGS10"), baselines.get("BAA10Y"),
                 baselines.get("MORTGAGE30US"), baselines.get("CORE_GOODS_CPI"), baselines.get("SP500"),
-                basis, shock_bps, passthrough, proj_cpi,
-            ),
-        )
+                basis, shock_bps, passthrough, proj_cpi))
         conn.commit()
         conn.close()
     except Exception:
@@ -75,8 +73,7 @@ def log_hypothesis_snapshot(slug: str, prob: int, count: int, lifting: str, weig
             """INSERT OR REPLACE INTO hypothesis_snapshots
                (snap_date, recorded_at, topic_slug, probability_positive, article_count, lifting_driver, weighing_driver, tickers_json)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (snap_date, now.isoformat(), slug, prob, count, lifting, weighing, json.dumps(movers or {})),
-        )
+            (snap_date, now.isoformat(), slug, prob, count, lifting, weighing, json.dumps(movers or {})))
         conn.commit()
         conn.close()
     except Exception:

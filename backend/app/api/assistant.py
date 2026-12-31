@@ -47,8 +47,7 @@ def _check_and_increment_quota(client_key: str) -> int:
     new_used = used + 1
     cur.execute(
         "INSERT OR REPLACE INTO assistant_quota (quota_date, client_hash, used_count) VALUES (?, ?, ?)",
-        (today, client_key, new_used),
-    )
+        (today, client_key, new_used))
     conn.commit()
     conn.close()
     return DAILY_LIMIT - new_used

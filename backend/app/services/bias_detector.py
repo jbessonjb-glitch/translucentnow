@@ -31,8 +31,7 @@ class BiasDetector:
 
         risk_score = min(
             100,
-            int((subjectivity * 45) + (abs(polarity) * 25) + (len(flagged_phrases) * 5) + verb_report["escalation_points"]),
-        )
+            int((subjectivity * 45) + (abs(polarity) * 25) + (len(flagged_phrases) * 5) + verb_report["escalation_points"]))
 
         return {
             "sentiment": {

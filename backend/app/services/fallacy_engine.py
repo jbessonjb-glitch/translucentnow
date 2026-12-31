@@ -154,8 +154,7 @@ class HeadlineFallacyAudit(BaseModel):
     ] = Field(description="Primary statistical fallacy present in the headline.")
     counter_tickers: list[str] = Field(
         default_factory=lambda: ["CPIAUCSL", "UNRATE"],
-        description="1 to 3 FRED tickers from the snapshot that provide necessary context.",
-    )
+        description="1 to 3 FRED tickers from the snapshot that provide necessary context.")
     reality_check: str = Field(
         description="A concise 2-sentence audit citing exact numbers from the macro snapshot."
     )
@@ -191,8 +190,7 @@ def extract_headline_from_input(raw_input: str) -> tuple[str, str]:
         resp = requests.get(
             target_url,
             timeout=6,
-            headers={"User-Agent": "Mozilla/5.0 (TranslucentNowExplorer/1.0)"},
-        )
+            headers={"User-Agent": "Mozilla/5.0 (TranslucentNowExplorer/1.0)"})
         resp.raise_for_status()
         soup = BeautifulSoup(resp.text, "html.parser")
         og_title = soup.find("meta", property="og:title")
@@ -327,8 +325,7 @@ def get_dashboard_payload(domain: str = "housing", year: str = "All") -> dict:
         triangular_summary=(
             f"Over the past 3 months, Nominal Retail Sales moved {deltas_3m.get('RSAFS', 0):+.2f}% while Real PCE shifted {real_pce_3m:+.2f}% against Headline CPI ({cpi_3m:+.2f}%). "
             f"Meanwhile, Revolving Credit Card Debt changed {revol_3m:+.2f}% at a {latest_vals.get('TERMCBCCALLNS') or 21.5}% APR with Personal Savings at {latest_vals.get('PSAVERT') or 4.2}%."
-        ),
-    ).model_dump()
+        )).model_dump()
 
     if domain == "spending":
         try:
@@ -340,8 +337,7 @@ def get_dashboard_payload(domain: str = "housing", year: str = "All") -> dict:
                 model=OLLAMA_MODEL,
                 messages=[{"role": "user", "content": prompt}],
                 format=TriangularSpendingAudit.model_json_schema(),
-                options={"temperature": 0.1},
-            )
+                options={"temperature": 0.1})
             parsed = TriangularSpendingAudit.model_validate_json(resp["message"]["content"])
             triangular_audit = parsed.model_dump()
         except Exception:
@@ -393,8 +389,7 @@ def compute_era_comparison_snapshot(df: pd.DataFrame, tickers: list[str]) -> dic
 def audit_single_headline(
     headline_text: str,
     url: str = "",
-    df: pd.DataFrame | None = None,
-) -> dict:
+    df: pd.DataFrame | None = None) -> dict:
     extracted_text, scraped_url = extract_headline_from_input(headline_text)
     headline_text = extracted_text
     url = url or scraped_url
@@ -425,8 +420,7 @@ def audit_single_headline(
             {"role": "user", "content": f"Headline: {headline_text}"},
         ],
         format=HeadlineFallacyAudit.model_json_schema(),
-        options={"temperature": 0.1},
-    )
+        options={"temperature": 0.1})
 
     parsed = HeadlineFallacyAudit.model_validate_json(res.message.content)
     valid_tickers = [t for t in parsed.counter_tickers if t in SERIES_META] or ["CPIAUCSL", "UNRATE"]
@@ -458,8 +452,7 @@ def refresh_rss_audits(limit: int = 8) -> list[dict]:
     macro_pattern = re.compile(
         r"\b(inflation|cpi|jobs|unemployment|payrolls|fed|federal reserve|rate|rates|mortgage|housing|home|rent|"
         r"debt|credit|saving|spending|consumer|gdp|recession|economy|economic|tariff|tariffs|oil|energy|yield|treasury|market|markets)\b",
-        re.I,
-    )
+        re.I)
 
     candidates = []
     try:

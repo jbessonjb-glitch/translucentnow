@@ -10,8 +10,7 @@ def chat_primary_llm(
     messages: list[dict],
     temperature: float = 0.2,
     json_mode: bool = False,
-    ollama_schema=None,
-) -> tuple[str, str]:
+    ollama_schema=None) -> tuple[str, str]:
     """
     OpenAI-first LLM router for TranslucentNow.
     1) Uses OpenAI (OPENAI_API_KEY + LLM_MODEL, default gpt-4o-mini) as primary driver.
@@ -35,8 +34,7 @@ def chat_primary_llm(
                 resp = client.post(
                     OPENAI_CHAT_URL,
                     headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                    json=payload,
-                )
+                    json=payload)
                 resp.raise_for_status()
                 content = resp.json()["choices"][0]["message"]["content"].strip()
                 if content:

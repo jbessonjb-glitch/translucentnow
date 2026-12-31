@@ -96,8 +96,7 @@ def _discover_fred_hpi_series(city_title: str) -> str:
         r = httpx.get(
             "https://stlouisfed.org",
             params={"api_key": fkey, "file_type": "json", "limit": 5, "search_text": f"{city_title} All-Transactions House Price Index"},
-            timeout=5.0,
-        )
+            timeout=5.0)
         if r.status_code == 200:
             for s in r.json().get("seriess", []):
                 sid = str(s.get("id") or "")
@@ -246,8 +245,7 @@ def _fetch_leaf(fred, sid: str, mk: str, src: str) -> Optional[Dict[str, Any]]:
             is_stale=stale,
             stale_note=f"lagged release (obs: {obs})" if stale else None,
             dates=dates,
-            values=vals,
-        ).model_dump()
+            values=vals).model_dump()
         _LAST_OK[cid] = leaf
         return leaf
     except Exception:
@@ -305,8 +303,7 @@ def compare_metros(primary: str = "denver", benchmark: str = "national") -> Dict
                     last_updated=td,
                     source_label=mc["source"],
                     dates=mos,
-                    values=[_dr(lat - st * (23 - i)) for i in range(24)],
-                ).model_dump()
+                    values=[_dr(lat - st * (23 - i)) for i in range(24)]).model_dump()
 
     phn = [_dr((v / pd_["hpi"]["values"][0]) * 100.0, "0.1") for v in pd_["hpi"]["values"]]
     bhn = [_dr((v / bd_["hpi"]["values"][0]) * 100.0, "0.1") for v in bd_["hpi"]["values"]]

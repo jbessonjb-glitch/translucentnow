@@ -190,8 +190,7 @@ async def _fetch_guardian_business_news(limit: int = 18) -> List[Dict]:
             if re.search(
                 r"(\bsign up\b|\bnewsletter\b|\bsubscribe now\b|\bsubscribe to\b|\bget our daily\b|\bjoin our mailing list\b)",
                 title,
-                re.I,
-            ):
+                re.I):
                 continue
 
             fields = item.get("fields") or {}
@@ -253,32 +252,27 @@ async def _fetch_massive_news(limit: int = 15) -> List[Dict]:
             if re.search(
                 r"(\bsign up\b|\bnewsletter\b|\bsubscribe now\b|\bsubscribe to\b|\bget our daily\b|\bjoin our mailing list\b)",
                 title,
-                re.I,
-            ):
+                re.I):
                 continue
             if re.search(
                 r"(\bsign up\b|\bnewsletter\b|\bsubscribe now\b|\bsubscribe to\b|\bget our daily\b|\bjoin our mailing list\b)",
                 title,
-                re.I,
-            ):
+                re.I):
                 continue
             if re.search(
                 r"(\bsign up\b|\bnewsletter\b|\bsubscribe now\b|\bget our daily\b|\bjoin our mailing list\b)",
                 title,
-                re.I,
-            ):
+                re.I):
                 continue
             if re.search(
                 r"(\bnewsletter\b.*\bsign\s*up\b|\bsign\s*up\s+for\b|\bsubscribe\s+to\b|\btv\s+schedule\b|\bwatch\s+live\b|\bpodcast\s+schedule\b)",
                 title,
-                re.I,
-            ):
+                re.I):
                 continue
             if category == "Housing" and not re.search(
                 r"\b(housing|home|homes|homebuilder|mortgage|real estate|property|rent|rental|reit|condo|apartment|commercial real estate|cre|foreclosure|zillow|redfin|freddie mac|fannie mae|homeowner|landlord|case-shiller)\b",
                 f"{title} {summary}",
-                re.I,
-            ):
+                re.I):
                 continue
 
             summary = re.sub(r"<[^>]+>", "", item.get("description") or "").strip()[:240]

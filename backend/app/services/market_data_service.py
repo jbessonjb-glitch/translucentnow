@@ -45,7 +45,7 @@ class MarketDataService:
     def _get_cache(self, key: str, max_age_hours: int = 4) -> Optional[Dict]:
         conn = sqlite3.connect(DB_PATH)
         c = conn.cursor()
-        c.execute("SELECT data, cached_at FROM market_cache WHERE key = ?", (key,))
+        c.execute("SELECT data, cached_at FROM market_cache WHERE key = ?", (key))
         row = c.fetchone()
         conn.close()
         if row and datetime.now() - datetime.fromisoformat(row[1]) < timedelta(hours=max_age_hours):

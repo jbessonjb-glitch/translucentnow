@@ -157,10 +157,8 @@ async def route_query(client, query: str) -> Route:
                 messages=build_router_messages(norm),
                 temperature=0,
                 max_tokens=2,
-                stop=["\n"],
-            ),
-            timeout=ROUTER_TIMEOUT,
-        )
+                stop=["\n"]),
+            timeout=ROUTER_TIMEOUT)
         raw = (resp.choices[0].message.content or "").strip()
         route = validate_label(raw)
         await _CACHE.set(key, route)

@@ -215,8 +215,7 @@ async def run_agent_loop(user_query: str, chat_history: Optional[List[Dict]] = N
 
         response = await asyncio.wait_for(
             client.chat.completions.create(**create_kwargs),
-            timeout=AGENT_TIMEOUT,
-        )
+            timeout=AGENT_TIMEOUT)
 
         message = response.choices[0].message
         tool_calls = message.tool_calls or []
@@ -259,10 +258,8 @@ async def run_agent_loop(user_query: str, chat_history: Optional[List[Dict]] = N
             client.chat.completions.create(
                 model=AGENT_MODEL,
                 messages=messages,
-                temperature=0.2,
-            ),
-            timeout=AGENT_TIMEOUT,
-        )
+                temperature=0.2),
+            timeout=AGENT_TIMEOUT)
 
         final_text = final_response.choices[0].message.content or ""
 

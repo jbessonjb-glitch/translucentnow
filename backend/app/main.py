@@ -22,8 +22,7 @@ from app.api import (
     sports,
     upload,
     users,
-    weather,
-)
+    weather)
 
 # 2. Import services
 from app.services.websocket_service import manager
@@ -45,8 +44,7 @@ app = FastAPI(
     title="Nexus - Objective Intelligence Platform",
     description="AI-augmented news aggregation, Translucent Now Explorer, and hypothetical analysis",
     version="1.0.0",
-    lifespan=lifespan,
-)
+    lifespan=lifespan)
 
 # Mount static files for charts and uploads
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -63,8 +61,7 @@ app.add_middleware(
     ],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
-)
+    allow_headers=["*"])
 
 
 # 5. Include all routers AFTER 'app' is defined

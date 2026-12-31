@@ -72,12 +72,10 @@ async def register(user_data: UserRegister, response: Response, db: AsyncSession
 
     await db.execute(
         text("INSERT INTO auth.users (id, email, hashed_password) VALUES (:id, :email, :hp)"),
-        {"id": user_id, "email": email_clean, "hp": hashed},
-    )
+        {"id": user_id, "email": email_clean, "hp": hashed})
     await db.execute(
         text("INSERT INTO public.profiles (user_id, role, display_name) VALUES (:uid, :role, :dn)"),
-        {"uid": user_id, "role": role, "dn": email_clean.split("@")[0]},
-    )
+        {"uid": user_id, "role": role, "dn": email_clean.split("@")[0]})
     await db.commit()
 
     access_token = create_access_token(data={"sub": user_id, "email": email_clean, "role": role})
@@ -87,8 +85,7 @@ async def register(user_data: UserRegister, response: Response, db: AsyncSession
         httponly=True,
         secure=IS_PROD,
         samesite="lax",
-        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-    )
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60)
     return {"message": "Account created", "role": role, "email": email_clean, "access_token": access_token}
 
 @router.post("/login")
@@ -114,6 +111,5 @@ async def login(user_data: UserLogin, response: Response, db: AsyncSession = Dep
         httponly=True,
         secure=IS_PROD,
         samesite="lax",
-        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-    )
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60)
     return {"message": "Login successful", "role": row.role, "email": email_clean, "access_token": access_token}

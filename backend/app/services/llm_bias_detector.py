@@ -35,8 +35,7 @@ Text to analyze:
             raw, used_model = chat_primary_llm(
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.1,
-                json_mode=True,
-            )
+                json_mode=True)
             parsed = json.loads(raw)
             return {
                 "parsed": parsed,
