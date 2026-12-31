@@ -292,7 +292,7 @@ def compare_metros(primary: str = "denver", benchmark: str = "national") -> Dict
     for tgt, mk, mc in ((pd_, pk, pc), (bd_, bk, bc)):
         for k in ("hpi", "unrate", "income"):
             if not tgt.get(k):
-                lat, yoy = fb[mk][k]
+                lat, yoy = fb.get(mk, {"hpi": (285.0, 3.2), "unrate": (4.0, 0.1), "income": (69500, 4.4)})[k]
                 st = (lat * (yoy / 100.0)) / 12.0
                 tgt[k] = MetricLeaf(
                     metric_key=k,

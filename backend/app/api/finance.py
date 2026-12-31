@@ -112,7 +112,12 @@ from app.services.metro_service import compare_metros
 
 @router.get("/metro-compare")
 async def get_metro_compare(primary: str = "denver", benchmark: str = "national"):
-    return compare_metros(primary=primary, benchmark=benchmark)
+    import asyncio as _asyncio
+    from fastapi import HTTPException as _HTTPException
+    try:
+        return await _asyncio.to_thread(compare_metros, primary=primary, benchmark=benchmark)
+    except Exception as exc:
+        raise _HTTPException(status_code=500, detail=f"Metro compare error: {str(exc)}")
 
 
 from fastapi.responses import PlainTextResponse
