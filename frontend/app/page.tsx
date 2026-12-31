@@ -346,16 +346,14 @@ function SportsIntelligence({ token, externalLeague }: { token: string | null; e
   const API = process.env.NEXT_PUBLIC_API_URL || "";
   
   useEffect(() => {
-    if (!token) return;
-    fetch(`${API}/api/sports/leagues`).then(r=>r.ok?r.json():{leagues:[]}).then(d=>setLeagues(d.leagues||[]));
-    fetch(`${API}/api/sports/trending`).then(r=>r.ok?r.json():{items:[]}).then(d=>setTrending(d.items||[]));
-  }, [token]);
+    fetch(`${API}/api/sports/leagues`).then(r=>r.ok?r.json():{leagues:[]}).then(d=>setLeagues(d.leagues||[])).catch(()=>{});
+    fetch(`${API}/api/sports/trending`).then(r=>r.ok?r.json():{items:[]}).then(d=>setTrending(d.items||[])).catch(()=>{});
+  }, []);
 
   useEffect(() => {
-    if (!token) return;
     setLoading(true);
-    fetch(`${API}/api/sports/deepdive/${sel}`).then(r=>r.ok?r.json():null).then(setDive).finally(()=>setLoading(false));
-  }, [sel, token]);
+    fetch(`${API}/api/sports/deepdive/${sel}`).then(r=>r.ok?r.json():null).then(setDive).catch(()=>{}).finally(()=>setLoading(false));
+  }, [sel]);
 
   
 
