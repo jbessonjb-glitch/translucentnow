@@ -117,3 +117,9 @@ async def _prewarm_caches():
         except Exception:
             pass
     asyncio.create_task(_warm())
+
+from fastapi.responses import RedirectResponse as _RedirectResponse
+
+@app.get("/", include_in_schema=False)
+async def _root_redirect():
+    return _RedirectResponse(url="https://translucentnow.com", status_code=302)

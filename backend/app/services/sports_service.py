@@ -148,13 +148,18 @@ async def get_trending():
         if len(out) >= 14: break
     if not out:
         try:
+            import re as _re
             from app.services.rss_service import rss_service
             fetch_fn = rss_service["fetch_all_feeds"] if isinstance(rss_service, dict) else rss_service.fetch_all_feeds
             all_arts = await fetch_fn()
+            sports_re = _re.compile(
+                r"\b(nfl|nba|mlb|nhl|wnba|ufc|mma|pga|atp|wta|f1|formula 1|premier league|champions league|la liga|real madrid|barcelona|arsenal|liverpool|manchester|broncos|nuggets|avalanche|rockies|chiefs|bills|ravens|lions|eagles|49ers|cowboys|celtics|lakers|knicks|dodgers|yankees|quarterback|touchdown|home run|hat trick|playoffs|super bowl|world series|stanley cup)\b",
+                _re.I,
+            )
             for a in all_arts:
-                cat = (a.get("category") or "").lower()
+                cat = (a.get("category") or "").strip().lower()
                 title = (a.get("title") or "").strip()
-                if title and ("sport" in cat or any(w in title.lower() for w in ("nfl", "nba", "mlb", "nhl", "broncos", "nuggets", "avalanche", "rockies", "quarterback", "playoff"))):
+                if title and (cat == "sports" or sports_re.search(title)):
                     out.append({"title": title, "link": a.get("link") or "", "source": a.get("source") or "Sports Wire", "league": "Sports"})
                 if len(out) >= 12:
                     break
@@ -183,13 +188,26 @@ async def get_deep_dive(slug):
     headlines = _parse_headlines(nw, 10)
     if not headlines:
         try:
+            import re as _re
             from app.services.rss_service import rss_service
             fetch_fn = rss_service["fetch_all_feeds"] if isinstance(rss_service, dict) else rss_service.fetch_all_feeds
             all_arts = await fetch_fn()
-            kw = cfg["name"].lower()
+            league_kw = {
+                "nfl": r"\b(nfl|quarterback|touchdown|broncos|chiefs|bills|ravens|lions|eagles|49ers|cowboys|super bowl)\b",
+                "nba": r"\b(nba|basketball|nuggets|celtics|lakers|knicks|thunder|cavaliers|three-pointer)\b",
+                "mlb": r"\b(mlb|baseball|home run|pitcher|rockies|dodgers|yankees|braves|world series)\b",
+                "nhl": r"\b(nhl|hockey|hat trick|avalanche|panthers|oilers|rangers|stanley cup)\b",
+                "soccer": r"\b(soccer|premier league|champions league|la liga|real madrid|barcelona|arsenal|liverpool|manchester|fifa)\b",
+                "tennis": r"\b(tennis|atp|wta|wimbledon|us open|french open|australian open|grand slam)\b",
+                "golf": r"\b(golf|pga|masters|ryder cup|lpga|birdie)\b",
+                "ufc": r"\b(ufc|mma|heavyweight|lightweight|knockout|octagon)\b",
+                "wnba": r"\b(wnba|caitlin clark|a'ja wilson|liberty|aces|fever)\b",
+                "f1": r"\b(f1|formula 1|grand prix|verstappen|hamilton|ferrari|mclaren)\b",
+            }.get(slug.lower(), r"\b(nfl|nba|mlb|nhl|soccer|ufc|pga|tennis|f1)\b")
+            pat = _re.compile(league_kw, _re.I)
             for a in all_arts:
                 title = (a.get("title") or "").strip()
-                if title and (kw in title.lower() or "sport" in (a.get("category") or "").lower()):
+                if title and pat.search(title):
                     headlines.append({"title": title, "link": a.get("link") or "", "source": a.get("source") or "Sports Wire"})
                 if len(headlines) >= 8:
                     break
