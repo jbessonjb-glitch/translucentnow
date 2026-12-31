@@ -6,6 +6,8 @@ const SEO_ROUTES = [
   { slug: "denver-vs-new-york", label: "Denver, CO vs. New York, NY", tag: "Popular Matchup", cityA: "Denver", cityB: "New York" },
   { slug: "denver-vs-national", label: "Denver, CO vs. US National", tag: "Metro vs. US", cityA: "Denver", cityB: "US National" },
   { slug: "akron-vs-buffalo", label: "Akron, OH vs. Buffalo, NY", tag: "Great Lakes Peer", cityA: "Akron", cityB: "Buffalo" },
+  { slug: "memphis-vs-virginia-beach", label: "Memphis, TN vs. Virginia Beach, VA", tag: "2026 Housing Divergence", cityA: "Memphis", cityB: "Virginia Beach" },
+  { slug: "hartford-vs-providence", label: "Hartford, CT vs. Providence, RI", tag: "New England Resilience", cityA: "Hartford", cityB: "Providence" },
   { slug: "concord-nh-vs-new-york", label: "Concord, NH vs. New York, NY", tag: "Northeast Peer", cityA: "Concord, NH", cityB: "New York" },
   { slug: "cincinnati-vs-new-york", label: "Cincinnati, OH vs. New York, NY", tag: "Midwest vs. East", cityA: "Cincinnati", cityB: "New York" },
   { slug: "new-york-vs-new-jersey", label: "New York vs. New Jersey", tag: "Tri-State Peer", cityA: "New York", cityB: "New Jersey" },
@@ -16,10 +18,10 @@ const SEO_ROUTES = [
 const CITY_SUGGESTIONS = [
   "US National", "Akron", "Atlanta", "Austin", "Boston", "Buffalo", "Charlotte", "Chicago",
   "Cincinnati", "Cleveland", "Columbus", "Concord, NH", "Dallas", "Denver", "Detroit", "Houston",
-  "Indianapolis", "Kansas City", "Las Vegas", "Miami", "Milwaukee", "Minneapolis",
+  "Hartford", "Indianapolis", "Kansas City", "Memphis", "Las Vegas", "Miami", "Milwaukee", "Minneapolis",
   "Nashville", "New Jersey", "New York", "Orlando", "Philadelphia", "Phoenix",
-  "Pittsburgh", "Portland", "Raleigh", "Salt Lake City", "San Antonio", "San Diego",
-  "San Francisco", "Seattle", "St Louis", "Tampa", "Washington",
+  "Pittsburgh", "Portland", "Providence", "Raleigh", "Salt Lake City", "San Antonio", "San Diego",
+  "San Francisco", "Seattle", "St Louis", "Tampa", "Virginia Beach", "Washington",
 ];
 
 function toSlugPart(city: string): string {

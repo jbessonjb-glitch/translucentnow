@@ -50,6 +50,10 @@ EXTRA_METRO_SERIES = {
     "milwaukee": {"name": "Milwaukee-Waukesha, WI", "hpi": "ATNHPIUS33340Q", "unrate": "MILW355URN", "income": "MILW355PCPI", "source": "U.S. BLS / BEA / FHFA via FRED"},
     "houston": {"name": "Houston-The Woodlands, TX", "hpi": "ATNHPIUS26420Q", "unrate": "HOUS448URN", "income": "HOUS448PCPI", "source": "U.S. BLS / BEA / FHFA via FRED"},
     "san antonio": {"name": "San Antonio-New Braunfels, TX", "hpi": "ATNHPIUS41700Q", "unrate": "SANA748URN", "income": "SANA748PCPI", "source": "U.S. BLS / BEA / FHFA via FRED"},
+    "memphis": {"name": "Memphis, TN-MS-AR", "hpi": "ATNHPIUS32820Q", "unrate": "MEMP747URN", "income": "MEMP747PCPI", "source": "U.S. BLS / BEA / FHFA via FRED"},
+    "virginia beach": {"name": "Virginia Beach-Norfolk, VA", "hpi": "ATNHPIUS47260Q", "unrate": "VIRG251URN", "income": "VIRG251PCPI", "source": "U.S. BLS / BEA / FHFA via FRED"},
+    "hartford": {"name": "Hartford-East Hartford, CT", "hpi": "ATNHPIUS25540Q", "unrate": "HART709URN", "income": "HART709PCPI", "source": "U.S. BLS / BEA / FHFA via FRED"},
+    "providence": {"name": "Providence-Warwick, RI-MA", "hpi": "ATNHPIUS39300Q", "unrate": "PROV944URN", "income": "PROV944PCPI", "source": "U.S. BLS / BEA / FHFA via FRED"},
 }
 METRO_SERIES.update(EXTRA_METRO_SERIES)
 

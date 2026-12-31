@@ -840,11 +840,13 @@ export default function AppPage() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [showMetroExplorer, setShowMetroExplorer] = useState(false);
   const [showBiasGuide, setShowBiasGuide] = useState(false);
+  const [threeHourBucket, setThreeHourBucket] = useState(0);
   const [sportsTargetLeague, setSportsTargetLeague] = useState("nfl");
   const [sportsIndex, setSportsIndex] = useState<any[]>([]);
   const categories = ["All", "Economy", "Rates & Fed", "Markets", "Tech", "Housing", "World", "Entertainment", "Community Events"];
 
   useEffect(() => {
+    setThreeHourBucket(Math.floor(Date.now() / (3 * 3600 * 1000)));
     const savedToken = localStorage.getItem("token");
     const savedRole = localStorage.getItem("role");
     if (savedToken) { setToken(savedToken); setRole(savedRole); }
@@ -1679,6 +1681,113 @@ export default function AppPage() {
           </TabsContent>
 
           <TabsContent value="analyzer" className="grid md:grid-cols-2 gap-6">
+            <div className="md:col-span-2 space-y-3">
+              {/* 3-Hour High-Verb-Score Spotlight (Markets, Politics & Economy) */}
+              {(() => {
+                // threeHourBucket computed safely in useEffect
+                const pool = (Array.isArray(news) ? news : []).filter(
+                  (a: any) =>
+                    a?.title &&
+                    !/(\bsign up\b|\bnewsletter\b|\bsubscribe now\b)/i.test(String(a.title))
+                );
+                const pickTopByDomain = (domainLabel: string, matcher: (a: any) => boolean) => {
+                  const matches = pool
+                    .filter(matcher)
+                    .sort((a: any, b: any) => Number(b?.bias_score || 0) - Number(a?.bias_score || 0));
+                  if (matches.length === 0) return null;
+                  const topSlice = matches.slice(0, Math.min(3, matches.length));
+                  const chosen = topSlice[threeHourBucket % topSlice.length];
+                  return { domainLabel, article: chosen };
+                };
+
+                const picks = [
+                  pickTopByDomain("Markets", (a) =>
+                    /\b(market|markets|stock|stocks|s&p|nasdaq|dow|equit|earnings|wall street|rally|selloff|tech)\b/i.test(
+                      `${a.category || ""} ${a.title || ""}`
+                    )
+                  ),
+                  pickTopByDomain("Politics & Policy", (a) =>
+                    /\b(politic|congress|senate|white house|tariff|tariffs|trump|biden|policy|regulation|election|bill|court|world)\b/i.test(
+                      `${a.category || ""} ${a.title || ""}`
+                    )
+                  ),
+                  pickTopByDomain("Economy", (a) =>
+                    /\b(econom|inflation|cpi|fed|fomc|sofr|mortgage|housing|jobs|unemployment|gdp|debt|retail)\b/i.test(
+                      `${a.category || ""} ${a.title || ""}`
+                    )
+                  ),
+                ].filter(Boolean) as Array<{ domainLabel: string; article: any }>;
+
+                if (picks.length === 0) return null;
+
+                return (
+                  <div className="bg-slate-950 text-white border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
+                          🔥 High-Verb-Score Spotlight • Refreshes Every 3 Hours
+                        </span>
+                        <h3 className="text-sm font-bold text-white">
+                          Top Loaded-Framing Headlines Across Markets, Politics &amp; Economy
+                        </h3>
+                      </div>
+                      <span className="text-[11px] text-slate-400">
+                        Click any card to load &amp; audit its verbs
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {picks.map(({ domainLabel, article }) => {
+                        const score = Number(article?.bias_score || 0);
+                        const badgeCls =
+                          score >= 55
+                            ? "bg-red-500/20 text-red-300 border-red-500/40"
+                            : score >= 30
+                            ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                            : "bg-sky-500/20 text-sky-300 border-sky-500/40";
+                        return (
+                          <div
+                            key={`${domainLabel}-${article.title}`}
+                            className="rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-400/60 p-3 flex flex-col justify-between gap-2.5 transition"
+                          >
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+                                  {domainLabel}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded-full border font-mono text-[10px] font-bold ${badgeCls}`}>
+                                  {score}/100 Verb Score
+                                </span>
+                              </div>
+                              <p className="text-xs font-bold text-slate-100 line-clamp-2 leading-snug">
+                                {String(article.title || "").replace(/\s*https?:\/\/\S+/gi, "").trim()}
+                              </p>
+                              <div className="text-[10px] text-slate-400 flex flex-wrap items-center gap-1.5">
+                                <span>{article.source || "Verified Feed"}</span>
+                                {article.top_verb && (
+                                  <span className="text-[10px] text-slate-500 italic">
+                                    verb: "{article.top_verb}"
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targetInput = String(article.link || article.title || "").trim();
+                                setText(targetInput);
+                              }}
+                              className="w-full py-1.5 px-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold transition cursor-pointer"
+                            >
+                              Load into Bias Analyzer →
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
             <div className="md:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm">
                 <span className="text-xs text-slate-600">

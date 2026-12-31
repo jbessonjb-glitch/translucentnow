@@ -175,7 +175,7 @@ async function MetroSeoBody({ params }: { params: Promise<{ slug: string }> }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {[
-            "denver-vs-new-york", "akron-vs-buffalo", "concord-nh-vs-new-york", "new-york-vs-new-jersey", "miami-vs-atlanta",
+            "denver-vs-new-york", "akron-vs-buffalo", "memphis-vs-virginia-beach", "hartford-vs-providence", "memphis-vs-national", "virginia-beach-vs-national", "hartford-vs-national", "providence-vs-national", "concord-nh-vs-new-york", "new-york-vs-new-jersey", "miami-vs-atlanta",
             "denver-vs-national", "new-york-vs-national", "san-francisco-vs-national", "chicago-vs-national",
             "dallas-vs-national", "seattle-vs-national", "austin-vs-national", "phoenix-vs-national",
             "boston-vs-national", "charlotte-vs-national", "nashville-vs-national", "minneapolis-vs-national",
