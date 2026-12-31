@@ -4,7 +4,7 @@ import time
 import re
 from typing import Dict, List
 
-UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36", "Accept": "application/json"}
 SEM = asyncio.Semaphore(4)
 
 LEAGUES = {
@@ -36,7 +36,7 @@ def _rankings_url(cfg): return f"https://site.api.espn.com/apis/site/v2/sports/{
 async def _get_json(client, url):
     async with SEM:
         try:
-            r = await client.get(url, headers=UA)
+            r = await client.get(url, headers=UA, follow_redirects=True)
             r.raise_for_status()
             return r.json()
         except Exception:
@@ -146,6 +146,20 @@ async def get_trending():
         if it["title"] and it["title"] not in seen:
             seen.add(it["title"]); out.append(it)
         if len(out) >= 14: break
+    if not out:
+        try:
+            from app.services.rss_service import rss_service
+            fetch_fn = rss_service["fetch_all_feeds"] if isinstance(rss_service, dict) else rss_service.fetch_all_feeds
+            all_arts = await fetch_fn()
+            for a in all_arts:
+                cat = (a.get("category") or "").lower()
+                title = (a.get("title") or "").strip()
+                if title and ("sport" in cat or any(w in title.lower() for w in ("nfl", "nba", "mlb", "nhl", "broncos", "nuggets", "avalanche", "rockies", "quarterback", "playoff"))):
+                    out.append({"title": title, "link": a.get("link") or "", "source": a.get("source") or "Sports Wire", "league": "Sports"})
+                if len(out) >= 12:
+                    break
+        except Exception:
+            pass
     _cache_set("trending", out)
     return out
 
@@ -167,6 +181,20 @@ async def get_deep_dive(slug):
             records = _parse_records(raw_data)
 
     headlines = _parse_headlines(nw, 10)
+    if not headlines:
+        try:
+            from app.services.rss_service import rss_service
+            fetch_fn = rss_service["fetch_all_feeds"] if isinstance(rss_service, dict) else rss_service.fetch_all_feeds
+            all_arts = await fetch_fn()
+            kw = cfg["name"].lower()
+            for a in all_arts:
+                title = (a.get("title") or "").strip()
+                if title and (kw in title.lower() or "sport" in (a.get("category") or "").lower()):
+                    headlines.append({"title": title, "link": a.get("link") or "", "source": a.get("source") or "Sports Wire"})
+                if len(headlines) >= 8:
+                    break
+        except Exception:
+            pass
     summary = await _get_ollama_summary(headlines, cfg["name"])
     
     res = {
