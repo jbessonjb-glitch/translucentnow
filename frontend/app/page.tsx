@@ -586,7 +586,8 @@ function HypothesisTicker({
       impact: hit?.age_geo_impacts?.[ageRange] || fallbackImpacts[ageRange],
     };
   };
-  const loopItems = [...items, ...items];
+  const boundedItems = items.slice(0, 12);
+  const loopItems = [...boundedItems, ...boundedItems];
   const positionClasses =
     position === "bottom"
       ? "fixed bottom-0 left-0 right-0 z-30 border-t pb-[max(0.5rem,env(safe-area-inset-bottom))]"
@@ -917,7 +918,12 @@ export default function AppPage() {
       const response = await fetch(`${API_URL}/api/news/feed?city=${encodeURIComponent(city)}`);
       if (response.ok) {
         const articles = (await response.json()).articles || [];
-        setNews(articles);
+        setNews(
+          articles.slice(0, 60).map((a: any) => ({
+            ...a,
+            summary: typeof a?.summary === "string" ? a.summary.slice(0, 280) : "",
+          }))
+        );
         try { localStorage.setItem("nexus_news_cache", JSON.stringify(articles.slice(0, 80))); } catch {}
       }
     } catch (error) { console.error("Failed to fetch news", error); }
@@ -1571,7 +1577,7 @@ export default function AppPage() {
                   <div className="text-center py-12 text-slate-500">No articles found for this category.</div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[760px] overflow-y-auto pr-1">
-                    {filteredNews.map((article, idx) => (
+                    {filteredNews.slice(0, 35).map((article, idx) => (
                       <div key={idx} className="p-4 border rounded-lg hover:bg-slate-50 transition flex flex-col justify-between">
                         <div>
                           <div className="flex flex-wrap justify-between items-center gap-1.5 mb-2">
